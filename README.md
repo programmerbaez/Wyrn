@@ -1,4 +1,4 @@
-# Wyrm · Versión 1.0.3
+# Wyrm · Versión 1.1.0
 
 **Reproductor nativo de música local para macOS**  
 **Desarrollo:** Andrés Báez · **Licencia:** MIT · **Distribución:** Gratuita · **Idioma:** Español
@@ -98,9 +98,9 @@ open release/app/Wyrm.app
 
 Wyrm conserva el identificador `com.local.musicalocal` y el directorio `~/Library/Application Support/MusicaLocal/` para reutilizar las preferencias y los datos existentes.
 
-El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.0.3.zip`. Cada compilación exitosa reemplaza ambas salidas.
+El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.1.0.zip`. Cada compilación exitosa reemplaza ambas salidas.
 
-Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.0.3.dmg` para instalación manual.
+Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.0.dmg` para instalación manual.
 
 ### Actualizaciones
 
@@ -301,4 +301,4 @@ Los registros se guardan en `logs/build-history.log` y `logs/build-AAAAMMDD-HHMM
 
 El software es **gratuito y de código abierto** y se distribuye según [LICENSE.md](LICENSE.md) (MIT). La documentación adicional está disponible en [Términos y condiciones](TERMINOS_Y_CONDICIONES.md) y [Privacidad](PRIVACIDAD.md); desde «Acerca de» también pueden consultarse dentro de la aplicación.
 
-**Autor:** Andrés Báez · **Versión pública:** 1.0.3 · **Idiomas:** español (estructura preparada para localizaciones futuras).
+**Autor:** Andrés Báez · **Versión pública:** 1.1.0 · **Idiomas:** español (estructura preparada para localizaciones futuras).
