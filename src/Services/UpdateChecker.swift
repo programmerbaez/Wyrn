@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import AppKit
+import os
 
 struct ReleaseVersion: Comparable, CustomStringConvertible {
     private let components: [Int]
@@ -30,11 +31,16 @@ struct ReleaseVersion: Comparable, CustomStringConvertible {
 }
 
 struct GitHubMusicRelease: Decodable {
+    private static let repository = "programmerbaez/Wyrn"
+    private static let legacyRepository = "programmerbaez/MusicaLocal"
+    static let latestURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
+
     struct Asset: Decodable {
         let name: String
-        let browser_download_url: URL
+        let browser_download_url: String?
         let state: String
         let digest: String?
+        let size: Int64?
     }
 
     let tag_name: String
@@ -50,32 +56,77 @@ struct GitHubMusicRelease: Decodable {
         return ReleaseVersion(String(name.dropFirst("MusicaLocal ".count)))
     }
 
-    func archive(for version: ReleaseVersion) -> UpdateInstaller.Archive? {
-        let prefix = "/programmerbaez/MusicaLocal/releases/download/"
-        let names = ["Wyrm V\(version.archiveVersion).zip",
-                     "MusicaLocal V\(version.archiveVersion).zip", "MusicaLocal.V\(version.archiveVersion).zip",
-                     "MusicaLocal-v\(version.archiveVersion).zip",
-                     "MusicaLocal-v\(version).zip"]
-        for name in names {
-            guard let asset = assets.first(where: { $0.name == name && $0.state == "uploaded" }),
-                  let digest = asset.digest, digest.hasPrefix("sha256:"),
-                  digest.dropFirst(7).count == 64, digest.dropFirst(7).allSatisfy(\.isHexDigit)
-            else { continue }
-            let url = asset.browser_download_url
-            guard url.scheme == "https", url.host == "github.com", url.user == nil,
-                  url.password == nil, url.port == nil, url.path == prefix + tag_name + "/" + name
-            else { continue }
-            return UpdateInstaller.Archive(url: url, sha256: String(digest.dropFirst(7)).lowercased(), version: version)
+    enum ArchiveIssue: String, LocalizedError {
+        case missing, uploading, digest, url, size
+
+        var errorDescription: String? {
+            switch self {
+            case .missing: return "La publicación no incluye un ZIP instalable de Wyrm."
+            case .uploading: return "GitHub todavía no ha terminado de cargar el ZIP."
+            case .digest: return "GitHub no publicó una huella SHA-256 válida para el ZIP."
+            case .url: return "El enlace del ZIP no corresponde a esta publicación de Wyrm en GitHub."
+            case .size: return "GitHub no informó un tamaño válido para el ZIP."
+            }
         }
-        return nil
     }
+
+    static func responseError(status: Int?) -> String? {
+        switch status {
+        case 200: return nil
+        case 404: return "No se encontró una publicación estable pública en GitHub."
+        case 403: return "GitHub denegó la consulta o limitó temporalmente las solicitudes."
+        case 429: return "GitHub recibió demasiadas solicitudes. Inténtalo más tarde."
+        default: return "GitHub no devolvió una respuesta válida. Inténtalo más tarde."
+        }
+    }
+
+    func archive(for version: ReleaseVersion) -> Result<UpdateInstaller.Archive, ArchiveIssue> {
+        let names = ["Wyrm V\(version.archiveVersion).zip", "Wyrm.V\(version.archiveVersion).zip",
+                     "MusicaLocal V\(version.archiveVersion).zip", "MusicaLocal.V\(version.archiveVersion).zip",
+                     "MusicaLocal-v\(version.archiveVersion).zip", "MusicaLocal-v\(version).zip"]
+        var issue = ArchiveIssue.missing
+        for name in names {
+            for asset in assets where asset.name.lowercased() == name.lowercased() {
+                guard asset.state == "uploaded" else { issue = .uploading; continue }
+                guard let url = installerURL(asset) else { issue = .url; continue }
+                guard let digest = asset.digest?.lowercased(), digest.hasPrefix("sha256:"),
+                      digest.utf8.count == 71,
+                      digest.utf8.dropFirst(7).allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+                else { issue = .digest; continue }
+                guard let size = asset.size, size > 0 else { issue = .size; continue }
+                return .success(UpdateInstaller.Archive(url: url, sha256: String(digest.dropFirst(7)),
+                                                        version: version, size: size))
+            }
+        }
+        return .failure(issue)
+    }
+
+    private func installerURL(_ asset: Asset) -> URL? {
+        guard let rawURL = asset.browser_download_url,
+              let url = URLComponents(string: rawURL),
+              url.scheme?.lowercased() == "https", url.host?.lowercased() == "github.com",
+              url.user == nil, url.password == nil, url.port == nil, url.query == nil, url.fragment == nil
+        else { return nil }
+        let encoded = url.percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false)
+        let path = encoded.compactMap { $0.removingPercentEncoding }
+        guard encoded.count == 7, path.count == 7, path[0].isEmpty,
+              [Self.repository, Self.legacyRepository].contains(where: {
+                  (path[1] + "/" + path[2]).lowercased() == $0.lowercased()
+              }),
+              path[3] == "releases", path[4] == "download", path[5] == tag_name,
+              path[6].lowercased() == asset.name.lowercased(),
+              path.dropFirst().allSatisfy({ !$0.contains("/") && !$0.contains("\\") && $0 != "." && $0 != ".." })
+        else { return nil }
+        return url.url
+    }
+
 }
 
 @MainActor
 final class UpdateChecker: ObservableObject {
     enum Status {
-        case idle, upToDate, available(UpdateInstaller.Archive), missingArchive(ReleaseVersion)
-        case failed(String), installed(ReleaseVersion)
+        case idle, upToDate, available(UpdateInstaller.Archive), missingArchive(ReleaseVersion, String)
+        case failed(String), prepared(URL)
     }
 
     struct Notice: Identifiable {
@@ -115,24 +166,21 @@ final class UpdateChecker: ObservableObject {
             reportResult = false
             showAvailabilityNotice = false
         }
-        let endpoint = URL(string: "https://api.github.com/repos/programmerbaez/MusicaLocal/releases/latest")!
-        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        var request = URLRequest(url: GitHubMusicRelease.latestURL,
+                                 cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Wyrm", forHTTPHeaderField: "User-Agent")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            switch (response as? HTTPURLResponse)?.statusCode {
-            case 200:
-                let release = try JSONDecoder().decode(GitHubMusicRelease.self, from: data)
-                present(release)
-            case 404:
-                report("No se encontró una versión estable pública en GitHub.")
-            case 403, 429:
-                report("GitHub limitó temporalmente las consultas. Inténtalo más tarde.")
-            default:
-                report("GitHub no devolvió una respuesta válida. Inténtalo más tarde.")
+            let status = (response as? HTTPURLResponse)?.statusCode
+            if let message = GitHubMusicRelease.responseError(status: status) {
+                Self.log.error("GitHub Releases HTTP \(status ?? 0, privacy: .public)")
+                report(message)
+                return
             }
+            present(try JSONDecoder().decode(GitHubMusicRelease.self, from: data))
         } catch {
+            Self.log.error("GitHub Releases: \(String(reflecting: type(of: error)), privacy: .public) (\((error as NSError).code, privacy: .public))")
             report("No se pudo consultar la versión en GitHub. Comprueba la conexión e inténtalo de nuevo.")
         }
     }
@@ -146,11 +194,16 @@ final class UpdateChecker: ObservableObject {
             return
         }
         if latest > installed {
-            guard let archive = release.archive(for: latest) else {
-                status = .missingArchive(latest)
+            let archive: UpdateInstaller.Archive
+            switch release.archive(for: latest) {
+            case let .success(value):
+                archive = value
+            case let .failure(issue):
+                Self.log.error("ZIP \(latest.archiveVersion, privacy: .public): \(issue.rawValue, privacy: .public)")
+                status = .missingArchive(latest, issue.localizedDescription)
                 if showAvailabilityNotice {
-                    notice = Notice(title: "Actualización sin instalador ZIP",
-                                    message: "La versión \(latest) todavía no ofrece un ZIP verificable para la instalación automática.")
+                    notice = Notice(title: "Actualización no disponible",
+                                    message: "Versión \(latest.archiveVersion). \(issue.localizedDescription)")
                 }
                 return
             }
@@ -158,7 +211,7 @@ final class UpdateChecker: ObservableObject {
             if showAvailabilityNotice {
                 notice = Notice(
                     title: "Actualización disponible",
-                    message: "Wyrm descargará e instalará la versión \(latest) y se reiniciará.",
+                    message: "Wyrm descargará y verificará la versión \(latest.archiveVersion) para instalarla manualmente.",
                     archive: archive
                 )
             }
@@ -170,34 +223,33 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    func install(_ archive: UpdateInstaller.Archive) {
-        guard !installing else { return }
+    private static let log = Logger(subsystem: "com.local.musicalocal", category: "Actualizaciones")
+
+    func prepare(_ archive: UpdateInstaller.Archive) {
+        guard !installing, !checking else { return }
         installing = true
-        let destination = Bundle.main.bundleURL.resolvingSymlinksInPath()
-        Task { await performInstall(archive, at: destination) }
+        Task { await performPreparation(archive) }
     }
 
-    private func performInstall(_ archive: UpdateInstaller.Archive, at destination: URL) async {
+    private func performPreparation(_ archive: UpdateInstaller.Archive) async {
+        defer { installing = false }
         do {
-            try await Task.detached {
-                try await UpdateInstaller.install(archive, at: destination)
+            let directory = try await Task.detached {
+                try await UpdateInstaller.prepare(archive)
             }.value
+            status = .prepared(directory)
+            showPreparedUpdate(directory)
+            notice = Notice(title: "Actualización verificada",
+                            message: "Cierra Wyrm y guarda una copia de la aplicación actual. Luego instala la aplicación verificada desde la carpeta abierta en Finder.")
         } catch {
-            notice = Notice(title: "No se pudo instalar la actualización", message: error.localizedDescription)
-            installing = false
-            return
+            let reason = (error as? UpdateInstaller.InstallError)?.rawValue ?? "preparation"
+            Self.log.error("Preparación: \(reason, privacy: .public) (\((error as NSError).code, privacy: .public))")
+            notice = Notice(title: "No se pudo preparar la actualización", message: ((error as? UpdateInstaller.InstallError) ?? .preparation).localizedDescription)
         }
-        status = .installed(archive.version)
-        do {
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.createsNewApplicationInstance = true
-            _ = try await NSWorkspace.shared.openApplication(at: destination, configuration: configuration)
-            NSApp.terminate(nil)
-        } catch {
-            notice = Notice(title: "Actualización instalada",
-                            message: "Cierra Wyrm y vuelve a abrirla para iniciar la versión nueva.")
-        }
-        installing = false
+    }
+
+    func showPreparedUpdate(_ directory: URL) {
+        NSWorkspace.shared.open(directory)
     }
 
     private func report(_ message: String) {

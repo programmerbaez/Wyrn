@@ -1,0 +1,5 @@
+module UpdateArchive [system] {
+    header "UpdateArchive.h"
+    link "archive"
+    export *
+}

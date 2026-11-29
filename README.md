@@ -106,9 +106,17 @@ Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.0.dmg` para instala
 
 Wyrm consulta la última publicación estable de su repositorio de GitHub al iniciar, después de completar el asistente inicial. El botón con flechas circulares, antes del nombre de la carpeta, muestra la versión actual y te permite buscar e instalar actualizaciones. También puedes usar **Wyrm → Buscar actualizaciones…**. La consulta solicita los datos de la publicación a GitHub y la aplicación compara su versión con la instalada.
 
-Si hay una versión más nueva, pulsa **Descargar e instalar**. La app verifica la huella SHA-256 publicada por GitHub, extrae el ZIP y valida el paquete antes de reemplazar la copia actual. Luego intenta reiniciarse. La carpeta donde está instalada debe permitir escritura.
+Si hay una versión más nueva, pulsa **Descargar y verificar**. Wyrm compara el tamaño y la huella SHA-256 del ZIP con los datos de GitHub. Después comprueba que la extracción sea segura y valida la versión, la arquitectura, el identificador `com.local.musicalocal` y la firma del paquete. El build usa firma ad hoc. La verificación confirma la integridad y el identificador del paquete descargado. La procedencia depende de la publicación oficial en GitHub, ya que la firma ad hoc no identifica al desarrollador.
 
-Para publicar una actualización, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `v1.1.0`. Adjunta el ZIP generado a la publicación estable de GitHub. El actualizador también reconoce el nombre anterior `MusicaLocal-v1.0.zip`.
+Para completar la instalación:
+
+1. Abre la carpeta de la actualización verificada con el botón de Finder. Conserva el ZIP y la app hasta comprobar que la versión nueva abre.
+2. Cierra Wyrm y guarda una copia de la aplicación actual en otra carpeta. Copia la aplicación verificada a la ubicación donde estaba instalada la anterior.
+3. Abre la versión nueva. Si falla, ciérrala, retira el paquete nuevo y vuelve a copiar el respaldo a la ubicación anterior. Tus datos y preferencias siguen en `~/Library/Application Support/MusicaLocal/`.
+
+Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `v1.1.0`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V1.1.0.zip` como `Wyrm.V1.1.0.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
+
+En macOS, ejecuta `bash tests/check-updates.sh` para comprobar la selección de publicaciones simuladas, las huellas y la preparación de paquetes sintéticos sin conexión a la red.
 
 ## Flujo de uso
 

@@ -40,6 +40,7 @@ MusicaLocal_1.1.0/
 │   │   ├── PlaylistStore.swift
 │   │   ├── SettingsStore.swift
 │   │   ├── ShortcutManager.swift
+│   │   ├── UpdateArchive/            # Interfaces ZIP de libarchive de macOS
 │   │   ├── UpdateChecker.swift
 │   │   └── UpdateInstaller.swift
 │   ├── Structure/
@@ -75,6 +76,7 @@ MusicaLocal_1.1.0/
 │           └── SettingsView.swift
 ├── scripts/build-chromaprint.sh
 ├── tests/check-metadata.sh
+├── tests/check-updates.sh
 ├── .gitignore
 ├── build.sh
 ├── LICENSE.md
@@ -109,8 +111,8 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Services/PlaylistStore.swift` | Guarda y recupera las listas de reproducción como archivos `.js` con datos JSON |
 | `src/Services/SettingsStore.swift` | Lectura y guardado de settings.json |
 | `src/Services/ShortcutManager.swift` | Atajos configurables |
-| `src/Services/UpdateChecker.swift` | Consulta GitHub, compara versiones y coordina el reinicio |
-| `src/Services/UpdateInstaller.swift` | Verifica y extrae el ZIP y reemplaza el paquete instalado |
+| `src/Services/UpdateChecker.swift` | Consulta GitHub Releases, compara versiones y presenta la preparación manual |
+| `src/Services/UpdateInstaller.swift` | Verifica y extrae el ZIP con libarchive en una carpeta privada para instalar manualmente |
 | `src/Structure/MiniPlayerController.swift` | Gestión del NSPanel compacto y ampliado |
 | `src/Structure/WindowChrome.swift` | Comportamiento y semáforos de ventanas |
 | `src/Support/AboutMusicaLocal.swift` | Ventana Acerca de y lector de documentos legales |

@@ -58,7 +58,7 @@ struct MusicaLocalApp: App {
                     if let archive = notice.archive {
                         return Alert(
                             title: Text(notice.title), message: Text(notice.message),
-                            primaryButton: .default(Text("Descargar e instalar")) { updates.install(archive) },
+                            primaryButton: .default(Text("Descargar y verificar")) { updates.prepare(archive) },
                             secondaryButton: .cancel(Text("Más tarde"))
                         )
                     }
@@ -69,7 +69,7 @@ struct MusicaLocalApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("Acerca de Wyrm") { AboutMusicaLocal.show() }
-                Button(updates.installing ? "Instalando actualización…" : "Buscar actualizaciones…") { updates.check() }
+                Button(updates.installing ? "Verificando actualización…" : "Buscar actualizaciones…") { updates.check() }
                     .disabled(updates.installing)
             }
             CommandGroup(replacing: .help) {

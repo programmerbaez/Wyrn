@@ -232,6 +232,12 @@ chmod +x build.sh
 
 **Ruta de salida:** **consulta el `build.sh` del checkout actual**. La base revisada en esta documentación publica `Wyrm.app` en la raíz, pero el flujo de distribución posterior puede haber sido adaptado para publicarla directamente en `release/dmg/Wyrm.app`. No cambies una ruta de salida establecida ni sus consumidores sin actualizar ambos scripts y la documentación.
 
+### Actualizaciones desde GitHub
+
+- Consulta `programmerbaez/Wyrn` y conserva los nombres históricos de instalador y el identificador `com.local.musicalocal`.
+- Adjunta el ZIP generado por `build.sh` a la publicación estable. El actualizador exige tamaño y SHA-256 de GitHub, extracción segura, identidad y una firma válida.
+- Prepara la actualización para instalarla manualmente y conserva el paquete en ejecución. Ejecuta `bash tests/check-updates.sh` al cambiar el flujo.
+
 ### DMG
 
 - El instalador se crea **en macOS** mediante scripts de distribución (por ejemplo `build-dmg.sh`) y `hdiutil`; no debe requerir Homebrew obligatoriamente.

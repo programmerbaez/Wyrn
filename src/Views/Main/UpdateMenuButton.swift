@@ -46,7 +46,7 @@ struct UpdateMenuButton: View {
     @ViewBuilder
     private var updateStatus: some View {
         if updates.installing {
-            progress("Instalando actualización…")
+            progress("Descargando y verificando…")
         } else if updates.checking {
             progress("Buscando actualizaciones…")
         } else {
@@ -56,18 +56,18 @@ struct UpdateMenuButton: View {
             case .upToDate:
                 Label("Wyrm está al día", systemImage: "checkmark.circle")
             case let .available(archive):
-                Label("Versión \(archive.version.description) disponible", systemImage: "arrow.down.circle")
-                Button("Descargar e instalar") { updates.install(archive) }
+                Label("Versión \(archive.version.archiveVersion) disponible", systemImage: "arrow.down.circle")
+                Button("Descargar y verificar") { updates.prepare(archive) }
                     .buttonStyle(.borderedProminent)
-                Text("Wyrm se reiniciará al terminar.")
+                Text("La instalación se completa manualmente.")
                     .font(.caption)
                     .foregroundColor(.secondary)
-            case let .missingArchive(version):
-                Text("La versión \(version.description) todavía no ofrece un ZIP verificable.")
+            case let .missingArchive(version, message):
+                Text("Versión \(version.archiveVersion). \(message)")
             case let .failed(message):
                 Text(message)
-            case let .installed(version):
-                Text("Versión \(version.description) instalada. Reinicia Wyrm para abrirla.")
+            case let .prepared(directory):
+                Button("Mostrar actualización verificada en Finder") { updates.showPreparedUpdate(directory) }
             }
         }
     }
