@@ -36,6 +36,7 @@ struct MiniPlayerView: View {
             HStack(spacing: 8) {
                 WindowControls(mini: controller)
                 Spacer(minLength: 0)
+                lyricsButton
                 PlaybackQueueButton(player: player, accent: accent)
                 Button { openSettings() } label: {
                     Image(systemName: "gearshape")
@@ -214,9 +215,22 @@ struct MiniPlayerView: View {
         .help(controller.expanded ? "Vista compacta" : "Vista ampliada")
     }
 
+    private var lyricsButton: some View {
+        Button { controller.toggleLyrics() } label: {
+            PlaybackPanelLabel(title: "Letras", icon: controller.showsLyrics ? "quote.bubble.fill" : "quote.bubble",
+                               isPresented: controller.showsLyrics)
+        }
+        .buttonStyle(.plain)
+        .disabled(player.nowPlaying == nil)
+        .help(controller.showsLyrics ? "Ocultar letras" : "Abrir letras de la canción")
+        .accessibilityLabel("Letras de la canción")
+    }
+
     private var returnButton: some View {
         Menu {
             Button("Cola de reproducción") { showQueueFromMenu = true }
+            Button("Letras de la canción") { controller.showLyrics() }
+                .disabled(player.nowPlaying == nil)
             Divider()
             Button("Volver al reproductor") { controller.returnToMain() }
             Button(controller.expanded ? "Vista compacta" : "Vista ampliada") { controller.expanded.toggle() }
@@ -233,6 +247,26 @@ struct MiniPlayerView: View {
         .popover(isPresented: $showQueueFromMenu, arrowEdge: .bottom) {
             PlaybackQueueView(player: player, accent: accent)
         }
+    }
+}
+
+struct MiniLyricsView: View {
+    @ObservedObject var player: Player
+    @ObservedObject var accent: AccentModel
+
+    var body: some View {
+        Group {
+            if let track = player.nowPlaying {
+                LyricsPlayerView(track: track, clock: player.clock, accent: accent, isPlaying: player.isPlaying,
+                                 position: { player.currentPosition }, seek: player.seek, compact: true)
+                    .id(track.id)
+            } else {
+                Text("Nada en reproducción")
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(AppearanceSurface())
     }
 }
 

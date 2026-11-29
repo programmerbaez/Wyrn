@@ -21,11 +21,15 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
     @Published var alwaysOnTop: Bool = UserDefaults.standard.bool(forKey: "miniAlwaysOnTop") {
         didSet {
             UserDefaults.standard.set(alwaysOnTop, forKey: "miniAlwaysOnTop")
-            panel?.level = alwaysOnTop ? .floating : .normal
+            let level: NSWindow.Level = alwaysOnTop ? .floating : .normal
+            panel?.level = level
+            lyricsPanel?.level = level
         }
     }
 
     private var panel: NSPanel?
+    @Published private var lyricsPanel: NSPanel?
+    var showsLyrics: Bool { lyricsPanel != nil }
     private weak var mainWindow: NSWindow?
     private var windowSwitchID: UUID?
     private var resizeSequence = 0
@@ -112,6 +116,84 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
         if panel != nil { returnToMain() } else { show() }
     }
 
+    func toggleLyrics() {
+        if let lyrics = lyricsPanel {
+            lyrics.close()
+        } else {
+            showLyrics()
+        }
+    }
+
+    func showLyrics() {
+        guard let mini = panel, !mini.isMiniaturized,
+              let player = player, player.nowPlaying != nil, let accent = accent,
+              lyricsPanel == nil else { return }
+        let lyrics = NSPanel(contentRect: .zero, styleMask: [.titled, .closable],
+                             backing: .buffered, defer: false)
+        lyrics.title = "Letras"
+        lyrics.isReleasedWhenClosed = false
+        lyrics.isMovable = false
+        lyrics.hidesOnDeactivate = false
+        lyrics.level = mini.level
+        lyrics.collectionBehavior = mini.collectionBehavior
+        lyrics.delegate = self
+        lyrics.contentView = NSHostingView(rootView: MiniLyricsView(player: player, accent: accent)
+            .appAccent(accent))
+        lyricsPanel = lyrics
+        positionLyrics(keepingOnScreen: true)
+        mini.addChildWindow(lyrics, ordered: .above)
+    }
+
+    private func positionLyrics(keepingOnScreen: Bool = false) {
+        guard let mini = panel, let lyrics = lyricsPanel else { return }
+        let visible = (mini.screen ?? NSScreen.main)?.visibleFrame
+        var miniFrame = mini.frame
+        let size: NSSize
+        if expanded {
+            size = NSSize(width: min(370, max(1, (visible?.width ?? .infinity) - miniFrame.width)),
+                          height: miniFrame.height)
+        } else {
+            size = NSSize(width: miniFrame.width,
+                          height: min(320, max(1, (visible?.height ?? .infinity) - miniFrame.height)))
+        }
+
+        if keepingOnScreen, let visible = visible {
+            let width = miniFrame.width + (expanded ? size.width : 0)
+            let minY = visible.minY + (expanded ? 0 : size.height)
+            let x = max(visible.minX, min(miniFrame.minX, visible.maxX - width))
+            let y = max(minY, min(miniFrame.minY, visible.maxY - miniFrame.height))
+            let origin = NSPoint(x: x, y: y)
+            if miniFrame.origin != origin {
+                mini.setFrameOrigin(origin)
+                miniFrame = mini.frame
+            }
+        }
+
+        let origin = expanded
+            ? NSPoint(x: miniFrame.maxX, y: miniFrame.maxY - size.height)
+            : NSPoint(x: miniFrame.minX, y: miniFrame.minY - size.height)
+        lyrics.setFrame(NSRect(origin: origin, size: size), display: true)
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard notification.object as? NSWindow === panel else { return }
+        positionLyrics()
+    }
+
+    func windowWillMiniaturize(_ notification: Notification) {
+        guard let mini = notification.object as? NSWindow, mini === panel,
+              let lyrics = lyricsPanel else { return }
+        mini.removeChildWindow(lyrics)
+        lyrics.orderOut(nil)
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        guard let mini = notification.object as? NSWindow, mini === panel,
+              let lyrics = lyricsPanel else { return }
+        positionLyrics(keepingOnScreen: true)
+        mini.addChildWindow(lyrics, ordered: .above)
+    }
+
     func minimizePanel() {
         panel?.miniaturize(nil)
     }
@@ -122,6 +204,7 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
             focus(mainWindow ?? findMainWindow())
             return
         }
+        lyricsPanel?.close()
         switchWindow(from: win, to: mainWindow ?? findMainWindow()) {
             win.delegate = nil
             win.close()
@@ -172,7 +255,14 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        guard let closing = notification.object as? NSWindow, closing === panel else { return }
+        guard let closing = notification.object as? NSWindow else { return }
+        if closing === lyricsPanel {
+            closing.parent?.removeChildWindow(closing)
+            lyricsPanel = nil
+            return
+        }
+        guard closing === panel else { return }
+        lyricsPanel?.close()
         windowSwitchID = nil
         panel = nil
         let window = mainWindow ?? findMainWindow()
@@ -196,6 +286,7 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
             win.setFrame(frame, display: true)
             win.minSize = size
             win.maxSize = size
+            self.positionLyrics(keepingOnScreen: true)
             return
         }
         NSAnimationContext.runAnimationGroup { context in
@@ -206,6 +297,7 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
             guard self.panel === win, self.resizeSequence == sequence else { return }
             win.minSize = size
             win.maxSize = size
+            self.positionLyrics(keepingOnScreen: true)
         }
     }
 }

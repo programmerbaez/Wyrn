@@ -113,8 +113,8 @@ struct PlayerBar: View {
     private var volumeControl: some View {
         HStack(spacing: 8) {
             Button { showingLyrics.toggle() } label: {
-                Image(systemName: showingLyrics ? "quote.bubble.fill" : "quote.bubble")
-                    .foregroundColor(showingLyrics ? .primary : .secondary)
+                PlaybackPanelLabel(title: "Letras", icon: showingLyrics ? "quote.bubble.fill" : "quote.bubble",
+                                   isPresented: showingLyrics)
             }
             .buttonStyle(.plain)
             .disabled(p.nowPlaying == nil)

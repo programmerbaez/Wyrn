@@ -13,20 +13,7 @@ struct PlaybackQueueButton: View {
         Button {
             isPresented.toggle()
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "list.bullet")
-                    .font(.system(size: size, weight: .semibold))
-                Text("Cola")
-                    .font(.system(size: 11, weight: .medium))
-            }
-            // El botón se mantiene neutro y legible sobre material translúcido.
-            // El acento de la carátula se conserva dentro de la cola, en la pista activa.
-            .foregroundColor(.primary)
-            .padding(.horizontal, 7)
-            .frame(height: 25)
-            .background(RoundedRectangle(cornerRadius: 6)
-                .fill(Color.primary.opacity(isPresented ? 0.14 : 0.07)))
-            .contentShape(Rectangle())
+            PlaybackPanelLabel(title: "Cola", icon: "list.bullet", size: size, isPresented: isPresented)
         }
         .buttonStyle(.plain)
         .help("Abrir cola de reproducción")
@@ -34,6 +21,29 @@ struct PlaybackQueueButton: View {
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             PlaybackQueueView(player: player, accent: accent)
         }
+    }
+}
+
+/// Etiqueta neutra compartida por los controles de Cola y Letras.
+struct PlaybackPanelLabel: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var size: CGFloat = 14
+    let isPresented: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: size, weight: .semibold))
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+        }
+        .foregroundColor(.primary)
+        .padding(.horizontal, 7)
+        .frame(height: 25)
+        .background(RoundedRectangle(cornerRadius: 6)
+            .fill(Color.primary.opacity(isPresented ? 0.14 : 0.07)))
+        .contentShape(Rectangle())
     }
 }
 

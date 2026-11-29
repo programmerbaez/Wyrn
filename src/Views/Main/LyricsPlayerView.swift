@@ -10,6 +10,7 @@ struct LyricsPlayerView: View {
     let isPlaying: Bool
     let position: () -> Double
     let seek: (Double) -> Void
+    var compact = false
     @AppStorage("lyricsAnimate") private var animate = true
     @AppStorage("lyricsScrollMetadata") private var scrollMetadata = false
 
@@ -18,6 +19,32 @@ struct LyricsPlayerView: View {
     @State private var attempt = 0
 
     var body: some View {
+        Group {
+            if compact {
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(track.title).font(.headline).lineLimit(1)
+                        if !track.artist.isEmpty {
+                            Text(track.artist).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    Divider()
+                    lyricsPane
+                }
+            } else {
+                fullLayout
+            }
+        }
+        .background(LinearGradient(colors: [accent.shown.color.opacity(0.14), .clear],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .task(id: [track.id, track.title, track.artist, track.album, String(track.mtime), String(attempt)]) {
+            await loadLyrics()
+        }
+    }
+
+    private var fullLayout: some View {
         GeometryReader { geometry in
             let coverSize = max(1, min(218, geometry.size.width * 0.26, geometry.size.height * 0.55))
             HStack(spacing: 0) {
@@ -39,11 +66,6 @@ struct LyricsPlayerView: View {
                 Divider()
                 lyricsPane
             }
-        }
-        .background(LinearGradient(colors: [accent.shown.color.opacity(0.14), .clear],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing))
-        .task(id: [track.id, track.title, track.artist, track.album, String(track.mtime), String(attempt)]) {
-            await loadLyrics()
         }
     }
 
