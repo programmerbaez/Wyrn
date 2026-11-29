@@ -24,7 +24,7 @@ struct MusicaLocalApp: App {
     init() { SettingsStore.restoreAtLaunch() }
 
     var body: some Scene {
-        WindowGroup("Música Local") {
+        WindowGroup("Wyrm") {
             ContentView(accent: accent)
                 .environmentObject(player)
                 .environmentObject(mini)
@@ -68,12 +68,12 @@ struct MusicaLocalApp: App {
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("Acerca de Música Local") { AboutMusicaLocal.show() }
+                Button("Acerca de Wyrm") { AboutMusicaLocal.show() }
                 Button(updates.installing ? "Instalando actualización…" : "Buscar actualizaciones…") { updates.check() }
                     .disabled(updates.installing)
             }
             CommandGroup(replacing: .help) {
-                Button("Ayuda de Música Local") { HelpMusicaLocal.show() }
+                Button("Ayuda de Wyrm") { HelpMusicaLocal.show() }
             }
             CommandGroup(replacing: .newItem) {
                 Button("Configurar carpeta de música…") { openSettings() }

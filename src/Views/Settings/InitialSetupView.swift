@@ -24,7 +24,7 @@ struct InitialSetupView: View {
             HStack {
                 Image(systemName: "music.note.house.fill")
                     .font(.system(size: 22)).foregroundColor(accent.shown.color)
-                Text("Música Local").font(.title2)
+                Text("Wyrm").font(.title2)
                 Spacer()
                 Text("\(step + 1) / \(stages.count)")
                     .foregroundColor(.secondary)
@@ -50,7 +50,7 @@ struct InitialSetupView: View {
             HStack {
                 if step > 0 { Button("Anterior") { step -= 1 } }
                 Spacer()
-                Button(step == stages.count - 1 ? "Iniciar Música Local" : "Continuar") {
+                Button(step == stages.count - 1 ? "Iniciar Wyrm" : "Continuar") {
                     if step == stages.count - 1 { finish() }
                     else { step += 1 }
                 }
@@ -70,7 +70,7 @@ struct InitialSetupView: View {
         VStack(alignment: .leading, spacing: 15) {
             Image(systemName: "music.note.list")
                 .font(.system(size: 60)).foregroundColor(accent.shown.color)
-            Text("¡Hola! Te damos la bienvenida a Música Local.")
+            Text("¡Hola! Te damos la bienvenida a Wyrm.")
                 .font(.title3)
             Text("Tu biblioteca musical, sin cuentas ni conexión obligatoria. Configuraremos las opciones básicas antes de comenzar.")
                 .foregroundColor(.secondary)
@@ -82,7 +82,7 @@ struct InitialSetupView: View {
     private var agreements: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Proyecto gratuito y de código abierto").font(.headline)
-            Text("Música Local es una aplicación gratuita desarrollada por Andrés Báez y publicada bajo licencia MIT. Puedes consultar las condiciones completas y la política de privacidad en los documentos incluidos.")
+            Text("Wyrm es una aplicación gratuita desarrollada por Andrés Báez y publicada bajo licencia MIT. Puedes consultar las condiciones completas y la política de privacidad en los documentos incluidos.")
             Text("La aplicación reproduce música local. La biblioteca, las carátulas y las preferencias se guardan en tu equipo. Debes contar con los derechos necesarios para utilizar tus archivos musicales.")
                 .foregroundColor(.secondary)
             Text("Se distribuye tal cual, sin garantías. Las mejoras de audio son opcionales y pueden desactivarse.")
@@ -164,7 +164,7 @@ struct InitialSetupView: View {
                 ForEach(AudioProfile.allCases) { item in Text(item.label).tag(item) }
             }
             .disabled(!player.audioEnhancementEnabled)
-            Text("Desactivado, Música Local utiliza el motor original. Si hay cortes o consumo excesivo, puedes desactivar el procesamiento en Configuración → Audio.")
+            Text("Desactivado, Wyrm utiliza el motor original. Si hay cortes o consumo excesivo, puedes desactivar el procesamiento en Configuración → Audio.")
                 .foregroundColor(.secondary)
         }
     }
@@ -190,7 +190,7 @@ struct InitialSetupView: View {
                 .font(.caption).foregroundColor(.secondary).lineLimit(3)
             Button("Seleccionar carpeta de música…") { player.chooseFolder() }
             Toggle("Guardar caché de biblioteca", isOn: $cacheEnabled)
-            Text("Los archivos library.json, settings.json y la carpeta Artworks se almacenan en el directorio de soporte de Música Local.")
+            Text("Los archivos library.json, settings.json y la carpeta Artworks se almacenan en el directorio de soporte de Wyrm.")
                 .font(.caption).foregroundColor(.secondary)
         }
     }

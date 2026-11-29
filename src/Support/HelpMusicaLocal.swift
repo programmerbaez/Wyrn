@@ -17,7 +17,7 @@ enum HelpMusicaLocal {
             backing: .buffered,
             defer: false
         )
-        window.title = "Ayuda de Música Local"
+        window.title = "Ayuda de Wyrm"
         window.minSize = NSSize(width: 510, height: 410)
         window.center()
         window.isReleasedWhenClosed = false
@@ -36,7 +36,7 @@ private struct HelpMusicaLocalView: View {
                     Image(systemName: "questionmark.circle")
                         .font(.system(size: 30))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Ayuda de Música Local").font(.title2).bold()
+                        Text("Ayuda de Wyrm").font(.title2).bold()
                         Text("Guía rápida · \(AppVersion.label)").font(.subheadline).foregroundColor(.secondary)
                     }
                 }
@@ -44,7 +44,7 @@ private struct HelpMusicaLocalView: View {
                 // Agrupar las secciones evita superar los 10 elementos directos
                 // del VStack en macOS 12 con Swift 5.7.
                 Group {
-                section("Empezar a escuchar", "Abre Configuración → Caché → Cambiar carpeta… para seleccionar tu biblioteca. Música Local carga las canciones y recuerda la ubicación elegida.")
+                section("Empezar a escuchar", "Abre Configuración → Caché → Cambiar carpeta… para seleccionar tu biblioteca. Wyrm carga las canciones y recuerda la ubicación elegida.")
                 section("Reproducción y cola", "Pulsa dos veces una canción para reproducirla. El botón Cola muestra las canciones siguientes. Puedes añadir pistas manualmente, cambiar el modo aleatorio y elegir la repetición.")
                 section("Mini reproductores", "Desde la ventana principal cambia al mini reproductor. Puedes alternar entre las vistas compacta y ampliada, usar los controles de volumen y regresar a la ventana principal.")
                 section("Atajos", "Espacio: reproducir o pausar. ⌘← / ⌘→: anterior y siguiente. Los demás atajos pueden consultarse y personalizarse en Configuración → Atajos.")
@@ -58,7 +58,7 @@ private struct HelpMusicaLocalView: View {
                     Button("Privacidad") { LegalDocuments.open("PRIVACIDAD") }
                 }
                 .buttonStyle(.link)
-                Text("Música Local es gratuito y de código abierto. © 2026 Andrés Báez.")
+                Text("Wyrm es gratuito y de código abierto. © 2026 Andrés Báez.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

@@ -1,11 +1,11 @@
-# Privacidad — Música Local
+# Privacidad — Wyrm
 
 **Versión:** 1.0 · **24 de noviembre de 2026**  
 **Responsable del proyecto:** Andrés Báez
 
 ## Datos utilizados
 
-Música Local accede a las carpetas que el usuario selecciona para localizar archivos de audio y leer metadatos. Conserva localmente información de biblioteca (`library.json`), preferencias (`settings.json`) y miniaturas de carátulas en el directorio de soporte de la aplicación.
+Wyrm accede a las carpetas que el usuario selecciona para localizar archivos de audio y leer metadatos. Conserva localmente información de biblioteca (`library.json`), preferencias (`settings.json`) y miniaturas de carátulas en el directorio de soporte de la aplicación.
 
 ## Tratamiento y almacenamiento
 

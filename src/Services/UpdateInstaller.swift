@@ -16,7 +16,7 @@ enum UpdateInstaller {
             switch self {
             case .download: return "No se pudo descargar el archivo ZIP desde GitHub."
             case .checksum: return "El contenido del ZIP no coincide con la huella SHA-256 publicada en GitHub."
-            case .package: return "El ZIP no contiene el paquete de Música Local y la versión esperados."
+            case .package: return "El ZIP no contiene el paquete de Wyrm y la versión esperados."
             case .compatibility: return "La nueva versión requiere otro procesador o una versión más reciente de macOS."
             case .signature: return "No se pudo verificar la firma del paquete descargado."
             case .destination: return "No se pudo reemplazar la aplicación en su ubicación actual. Muévela a una carpeta con permiso de escritura y vuelve a intentarlo."
@@ -63,7 +63,10 @@ enum UpdateInstaller {
         defer { try? files.removeItem(at: staging) }
 
         guard try run("/usr/bin/ditto", ["-x", "-k", zip.path, staging.path]) else { throw InstallError.package }
-        let candidate = staging.appendingPathComponent("MusicaLocal.app", isDirectory: true)
+        let app = staging.appendingPathComponent("Wyrm.app", isDirectory: true)
+        let candidate = files.fileExists(atPath: app.path)
+            ? app
+            : staging.appendingPathComponent("MusicaLocal.app", isDirectory: true)
         guard let values = try? candidate.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
               values.isDirectory == true, values.isSymbolicLink == false,
               let bundle = Bundle(url: candidate), bundle.bundleIdentifier == "com.local.musicalocal",

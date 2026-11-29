@@ -152,10 +152,10 @@ final class ShortcutManager: ObservableObject {
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self, self.recording == nil else { return event }
             // La app tiene una ventana principal y un NSPanel con dos presentaciones.
-            // El filtro anterior sólo admitía "Música Local" y desactivaba los
+            // El filtro anterior sólo admitía "Wyrm" y desactivaba los
             // atajos cuando el foco estaba en el mini reproductor.
             guard let window = event.window else { return event }
-            let isMainWindow = !(window is NSPanel) && window.title == "Música Local"
+            let isMainWindow = !(window is NSPanel) && window.title == "Wyrm"
             let isMiniPlayer = window is NSPanel && window.title == "Mini reproductor"
             guard isMainWindow || isMiniPlayer else { return event }
             // No interceptar texto ni atajos mientras el usuario edita un campo.

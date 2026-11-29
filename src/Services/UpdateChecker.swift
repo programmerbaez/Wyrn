@@ -52,7 +52,8 @@ struct GitHubMusicRelease: Decodable {
 
     func archive(for version: ReleaseVersion) -> UpdateInstaller.Archive? {
         let prefix = "/programmerbaez/MusicaLocal/releases/download/"
-        let names = ["MusicaLocal V\(version.archiveVersion).zip", "MusicaLocal.V\(version.archiveVersion).zip",
+        let names = ["Wyrm V\(version.archiveVersion).zip",
+                     "MusicaLocal V\(version.archiveVersion).zip", "MusicaLocal.V\(version.archiveVersion).zip",
                      "MusicaLocal-v\(version.archiveVersion).zip",
                      "MusicaLocal-v\(version).zip"]
         for name in names {
@@ -117,7 +118,7 @@ final class UpdateChecker: ObservableObject {
         let endpoint = URL(string: "https://api.github.com/repos/programmerbaez/MusicaLocal/releases/latest")!
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("MusicaLocal", forHTTPHeaderField: "User-Agent")
+        request.setValue("Wyrm", forHTTPHeaderField: "User-Agent")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             switch (response as? HTTPURLResponse)?.statusCode {
@@ -157,14 +158,14 @@ final class UpdateChecker: ObservableObject {
             if showAvailabilityNotice {
                 notice = Notice(
                     title: "Actualización disponible",
-                    message: "Música Local descargará e instalará la versión \(latest) y se reiniciará.",
+                    message: "Wyrm descargará e instalará la versión \(latest) y se reiniciará.",
                     archive: archive
                 )
             }
         } else {
             status = .upToDate
             if reportResult {
-                notice = Notice(title: "Música Local está al día", message: "Versión instalada \(installedText).")
+                notice = Notice(title: "Wyrm está al día", message: "Versión instalada \(installedText).")
             }
         }
     }
@@ -194,7 +195,7 @@ final class UpdateChecker: ObservableObject {
             NSApp.terminate(nil)
         } catch {
             notice = Notice(title: "Actualización instalada",
-                            message: "Cierra Música Local y vuelve a abrirla para iniciar la versión nueva.")
+                            message: "Cierra Wyrm y vuelve a abrirla para iniciar la versión nueva.")
         }
         installing = false
     }

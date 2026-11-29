@@ -1,4 +1,4 @@
-# Música Local · Versión 1.0.3
+# Wyrm · Versión 1.0.3
 
 **Reproductor nativo de música local para macOS**  
 **Desarrollo:** Andrés Báez · **Licencia:** MIT · **Distribución:** Gratuita · **Idioma:** Español
@@ -20,7 +20,7 @@
 
 ## Descripción y funcionalidades
 
-Música Local reproduce una biblioteca de archivos locales con una interfaz SwiftUI y componentes AppKit. No requiere conexión a servicios de streaming.
+Wyrm reproduce una biblioteca de archivos locales con una interfaz SwiftUI y componentes AppKit. No requiere conexión a servicios de streaming.
 
 | Área | Capacidades |
 |---|---|
@@ -80,7 +80,7 @@ xcode-select -p
 ```bash
 chmod +x build.sh
 ./build.sh
-open release/app/MusicaLocal.app
+open release/app/Wyrm.app
 ```
 
 `build.sh` descubre automáticamente todos los archivos `*.swift` en `src/`, enlaza una aplicación nativa, incorpora iconos y recursos, y conserva la versión anterior del `.app` si falla el proceso.
@@ -96,13 +96,15 @@ open release/app/MusicaLocal.app
 
 > Los porcentajes son hitos del script, no tiempos estimados ni avances continuos.
 
-El build publica la aplicación en `release/app/MusicaLocal.app` y una copia comprimida en `release/zip/MusicaLocal V1.0.3.zip`. Cada compilación exitosa reemplaza ambas salidas.
+Wyrm conserva el identificador `com.local.musicalocal` y el directorio `~/Library/Application Support/MusicaLocal/` para reutilizar las preferencias y los datos existentes.
 
-Después de compilar, `./build-dmg.sh` genera `dist/MusicaLocal-1.0.3.dmg` para instalación manual.
+El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.0.3.zip`. Cada compilación exitosa reemplaza ambas salidas.
+
+Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.0.3.dmg` para instalación manual.
 
 ### Actualizaciones
 
-Música Local consulta la última publicación estable de su repositorio de GitHub al iniciar, después de completar el asistente inicial. El botón con flechas circulares, antes del nombre de la carpeta, muestra la versión actual y te permite buscar e instalar actualizaciones. También puedes usar **Música Local → Buscar actualizaciones…**. La consulta solicita los datos de la publicación a GitHub y la aplicación compara su versión con la instalada.
+Wyrm consulta la última publicación estable de su repositorio de GitHub al iniciar, después de completar el asistente inicial. El botón con flechas circulares, antes del nombre de la carpeta, muestra la versión actual y te permite buscar e instalar actualizaciones. También puedes usar **Wyrm → Buscar actualizaciones…**. La consulta solicita los datos de la publicación a GitHub y la aplicación compara su versión con la instalada.
 
 Si hay una versión más nueva, pulsa **Descargar e instalar**. La app verifica la huella SHA-256 publicada por GitHub, extrae el ZIP y valida el paquete antes de reemplazar la copia actual. Luego intenta reiniciarse. La carpeta donde está instalada debe permitir escritura.
 
@@ -124,7 +126,7 @@ flowchart TD
     I --> J[Cola / mini reproductor / ajustes]
 ```
 
-La configuración se edita posteriormente en **Música Local → Configuración**. La carpeta se administra en **Configuración → Caché**.
+La configuración se edita posteriormente en **Wyrm → Configuración**. La carpeta se administra en **Configuración → Caché**.
 
 ### Letras sincronizadas
 
@@ -134,7 +136,7 @@ La app usa marcas por palabra o segmento cuando están presentes en un LRC exten
 
 Usa **−** para mostrar la letra antes o **+** para mostrarla después, en pasos de **0,25 s**. El botón de restablecer devuelve el desfase a cero. El ajuste se guarda por canción en `settings.json` y conserva el archivo fuente. En **Configuración → Letras** puedes cambiar el seguimiento, las animaciones, el resaltado por palabra y la suspensión al desplazar manualmente. También puedes mostrar títulos y artistas largos con puntos suspensivos o desplazamiento automático, y desactivar el acento del texto activo. «Reducir movimiento» desactiva las animaciones y muestra los metadatos largos con puntos suspensivos.
 
-Música Local busca primero un archivo `.lrc` junto a la pista, luego una copia descargada. Si necesita buscar en línea, envía a [LRCLIB](https://lrclib.net/docs) el título, el artista y, cuando están disponibles, el álbum y la duración. La búsqueda alternativa comprueba artista y duración antes de aceptar otras versiones. Las búsquedas sin resultados se conservan durante seis horas. **Volver a buscar** permite consultar de nuevo.
+Wyrm busca primero un archivo `.lrc` junto a la pista, luego una copia descargada. Si necesita buscar en línea, envía a [LRCLIB](https://lrclib.net/docs) el título, el artista y, cuando están disponibles, el álbum y la duración. La búsqueda alternativa comprueba artista y duración antes de aceptar otras versiones. Las búsquedas sin resultados se conservan durante seis horas. **Volver a buscar** permite consultar de nuevo.
 
 Para preparar toda la biblioteca, espera a que termine el escaneo y pulsa **Configuración → Caché → Sincronizar letras**. Puedes cancelar y continuar con el mismo botón. Las letras ya guardadas se reutilizan. El progreso indica cuántas pistas se revisaron, cuántas tienen letra y cuántas quedan pendientes o fallaron. El servicio realiza consultas secuenciales y respeta la espera indicada por LRCLIB.
 
@@ -172,7 +174,7 @@ bash tests/check-metadata.sh
 
 Registra la aplicación en AcoustID, configura la variable de entorno fuera del repositorio y expórtala antes del build. El empaquetado incorpora esa clave **de aplicación** en el Info.plist. Las claves **de usuario** son personales y se introducen en el diálogo. API gratuita para usos no comerciales según sus condiciones. [Documentación de AcoustID](https://acoustid.org/webservice)
 
-El paquete incluye el binario dinámico, el archivo fuente verificado, los avisos de licencia y el script de compilación en `Contents/Resources/ThirdParty/Chromaprint` y `Contents/Frameworks`. Conserva esos recursos en el ZIP y DMG. El código de Música Local sigue bajo MIT. El binario de Chromaprint incluye código bajo LGPL 2.1 y puede sustituirse por una compilación compatible de la biblioteca. Genéralo por arquitectura y conserva el esquema de firma de la aplicación al redistribuirla. [Licencia de Chromaprint](https://github.com/acoustid/chromaprint/blob/v1.6.0/LICENSE.md)
+El paquete incluye el binario dinámico, el archivo fuente verificado, los avisos de licencia y el script de compilación en `Contents/Resources/ThirdParty/Chromaprint` y `Contents/Frameworks`. Conserva esos recursos en el ZIP y DMG. El código de Wyrm sigue bajo MIT. El binario de Chromaprint incluye código bajo LGPL 2.1 y puede sustituirse por una compilación compatible de la biblioteca. Genéralo por arquitectura y conserva el esquema de firma de la aplicación al redistribuirla. [Licencia de Chromaprint](https://github.com/acoustid/chromaprint/blob/v1.6.0/LICENSE.md)
 
 `tests/check-metadata.sh` usa pistas sintéticas y respuestas simuladas. Con la variable `MUSICALOCAL_CHROMAPRINT_DIR`, mide también la huella real con un WAV sintético de dos minutos.
 
@@ -248,7 +250,7 @@ Los archivos `.js` de las listas contienen datos JSON con el nombre y las rutas 
 
 **Integración completamente administrada por el sistema (MacBook Pro A1707):**
 
-- `build.sh` crea `Contents/Resources/AppIcon.icns` a partir de `assets/AppIcon.png` y declara explícitamente `CFBundleIconFile = AppIcon` en `Contents/Info.plist`.
+- `build.sh` crea `Contents/Resources/AppIcon.icns` a partir de `assets/dragonicon.png` y declara explícitamente `CFBundleIconFile = AppIcon` en `Contents/Info.plist`.
 - La categoría del paquete se declara `public.app-category.music` y se conserva el identificador estable `com.local.musicalocal`.
 - **La aplicación no reemplaza `NSApp.applicationIconImage`, no crea `NSTouchBar` y no instala botones táctiles propios.** El icono se obtiene del paquete por las APIs nativas de macOS.
 - `NowPlayingBridge` continúa publicando canción, artista, álbum, carátula y estado, y atendiendo comandos multimedia mediante `MPNowPlayingInfoCenter` y `MPRemoteCommandCenter`.
@@ -260,9 +262,9 @@ La **Touch Bar / Control Strip** decide si muestra el icono de la aplicación y 
 Después de compilar en el Mac:
 
 ```bash
-/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' release/app/MusicaLocal.app/Contents/Info.plist
-ls -lh release/app/MusicaLocal.app/Contents/Resources/AppIcon.icns
-open release/app/MusicaLocal.app
+/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' release/app/Wyrm.app/Contents/Info.plist
+ls -lh release/app/Wyrm.app/Contents/Resources/AppIcon.icns
+open release/app/Wyrm.app
 ```
 
 Debe aparecer `AppIcon.icns` en la primera comprobación. Si la Touch Bar conserva un icono antiguo, cierra la aplicación antes de reemplazar el paquete; el sistema puede mantener información previamente almacenada en caché. No reinicies ni modifiques procesos de la Touch Bar como requisito de esta actualización.
@@ -291,7 +293,7 @@ Los registros se guardan en `logs/build-history.log` y `logs/build-AAAAMMDD-HHMM
 |---|---|
 | `extra argument in call` | Revisar `VStack`/`HStack` con demasiados hijos directos en SwiftUI Monterey; agrupar con `Group` |
 | API solo disponible en macOS 13 | Usar alternativas compatibles con macOS 12 |
-| El icono no aparece | Verificar `assets/AppIcon.png` y la compilación del paquete |
+| El icono no aparece | Verificar `assets/dragonicon.png` y la compilación del paquete |
 | Touch Bar congelada | Probar esta versión sin `NSTouchBar` personalizada; validar con otras apps |
 | Configuración no se restaura | Revisar `settings.json` y permisos del directorio de datos |
 

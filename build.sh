@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Música Local — compilación modular sin proyecto de Xcode (macOS 12+).
+# Wyrm — compilación modular sin proyecto de Xcode (macOS 12+).
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
-APP_NAME="MusicaLocal.app"
+APP_NAME="Wyrm.app"
 RELEASE_DIR="$ROOT/release"
 OUTPUT_DIR="$RELEASE_DIR/app"
 OUTPUT_APP="$OUTPUT_DIR/$APP_NAME"
 ZIP_DIR="$RELEASE_DIR/zip"
 RELEASE_VERSION="1.0.3"
 APP_VERSION="${RELEASE_VERSION%.0}"
-ZIP_NAME="MusicaLocal V$RELEASE_VERSION.zip"
+ZIP_NAME="Wyrm V$RELEASE_VERSION.zip"
 OUTPUT_ZIP="$ZIP_DIR/$ZIP_NAME"
 PUBLISH_LOCK=""
 LOG_DIR="$ROOT/logs"
@@ -78,7 +78,7 @@ step 20 "Fuentes encontradas: ${#SOURCES[@]} archivos Swift"
 mkdir -p "$OUTPUT_DIR" "$ZIP_DIR"
 TMP_DIR="$(mktemp -d "$RELEASE_DIR/.build.XXXXXXXX")"
 STAGED_APP="$TMP_DIR/$APP_NAME"
-BIN="$STAGED_APP/Contents/MacOS/MusicaLocal"
+BIN="$STAGED_APP/Contents/MacOS/Wyrm"
 mkdir -p "$(dirname "$BIN")"
 step 30 "Compilando y enlazando con swiftc (esta fase puede tardar)"
 log "Comando: swiftc -parse-as-library -O -target $TARGET -I src/Services/AudioAtomics <${#SOURCES[@]} archivos> -o <app temporal>"
@@ -92,10 +92,10 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>MusicaLocal</string>
+  <key>CFBundleExecutable</key><string>Wyrm</string>
   <key>CFBundleIdentifier</key><string>com.local.musicalocal</string>
-  <key>CFBundleName</key><string>Música Local</string>
-  <key>CFBundleDisplayName</key><string>Música Local</string>
+  <key>CFBundleName</key><string>Wyrm</string>
+  <key>CFBundleDisplayName</key><string>Wyrm</string>
   <!-- Icono nativo en el bundle: Launch Services / Dock / interfaz multimedia de macOS. -->
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
@@ -139,9 +139,9 @@ if [[ -n "${MUSICALOCAL_CHROMAPRINT_DIR:-}" ]]; then
 fi
 
 # Crear icono .icns con herramientas incluidas en macOS (sin proyecto Xcode).
-ICON_PNG="$ROOT/assets/AppIcon.png"
+ICON_PNG="$ROOT/assets/dragonicon.png"
 if [[ ! -f "$ICON_PNG" ]]; then
-    log '[ERROR] Falta assets/AppIcon.png; el icono es obligatorio.'
+    log '[ERROR] Falta assets/dragonicon.png; el icono es obligatorio.'
     false
 fi
 command -v sips >/dev/null 2>&1 || { log '[ERROR] No se encontró sips.'; false; }

@@ -1,13 +1,13 @@
-# Términos y condiciones de uso — Música Local
+# Términos y condiciones de uso — Wyrm
 
 **Versión del documento:** 1.0  
 **Última revisión:** 24 de noviembre de 2026  
 **Desarrollador:** Andrés Báez  
-**Aplicación:** Música Local 1.0 para macOS
+**Aplicación:** Wyrm 1.0 para macOS
 
 ## 1. Descripción del producto
 
-Música Local es un reproductor de archivos de audio almacenados localmente en el equipo del usuario. Permite seleccionar carpetas musicales, administrar metadatos y carátulas, controlar la reproducción y activar opcionalmente herramientas de visualización y procesamiento de audio.
+Wyrm es un reproductor de archivos de audio almacenados localmente en el equipo del usuario. Permite seleccionar carpetas musicales, administrar metadatos y carátulas, controlar la reproducción y activar opcionalmente herramientas de visualización y procesamiento de audio.
 
 ## 2. Precio y licencia
 
@@ -15,7 +15,7 @@ El programa se ofrece **sin costo** y su código fuente se distribuye bajo la **
 
 ## 3. Derechos sobre el contenido musical
 
-El usuario es responsable de contar con las autorizaciones necesarias para obtener, almacenar, reproducir, compartir o distribuir su música. Música Local no concede licencias sobre grabaciones, composiciones, carátulas ni otros contenidos de terceros.
+El usuario es responsable de contar con las autorizaciones necesarias para obtener, almacenar, reproducir, compartir o distribuir su música. Wyrm no concede licencias sobre grabaciones, composiciones, carátulas ni otros contenidos de terceros.
 
 ## 4. Datos locales y permisos
 

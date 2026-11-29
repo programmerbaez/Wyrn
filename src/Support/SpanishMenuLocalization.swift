@@ -10,16 +10,12 @@ enum SpanishMenuLocalization {
         "Window": "Ventana", "Help": "Ayuda", "Format": "Formato",
         "Services": "Servicios", "Speech": "Voz", "Spelling and Grammar": "Ortografía y gramática",
         "Substitutions": "Sustituciones", "Transformations": "Transformaciones",
-        "About Música Local": "Acerca de Música Local",
-        "About MusicaLocal": "Acerca de Música Local",
-        "About Musica Local": "Acerca de Música Local",
+        "About Wyrm": "Acerca de Wyrm",
         "Settings…": "Configuración…", "Settings...": "Configuración…",
         "Preferences…": "Preferencias…", "Preferences...": "Preferencias…",
-        "Hide Música Local": "Ocultar Música Local",
-        "Hide MusicaLocal": "Ocultar Música Local",
+        "Hide Wyrm": "Ocultar Wyrm",
         "Hide Others": "Ocultar las demás", "Show All": "Mostrar todo",
-        "Quit Música Local": "Salir de Música Local",
-        "Quit MusicaLocal": "Salir de Música Local",
+        "Quit Wyrm": "Salir de Wyrm",
         "Undo": "Deshacer", "Redo": "Rehacer", "Cut": "Cortar", "Copy": "Copiar",
         "Paste": "Pegar", "Paste and Match Style": "Pegar con el mismo estilo",
         "Select All": "Seleccionar todo", "Delete": "Eliminar",
@@ -37,7 +33,7 @@ enum SpanishMenuLocalization {
         "Show Toolbar": "Mostrar barra de herramientas",
         "Hide Toolbar": "Ocultar barra de herramientas",
         "Customize Toolbar…": "Personalizar barra de herramientas…",
-        "Música Local Help": "Ayuda de Música Local",
+        "Wyrm Help": "Ayuda de Wyrm",
         "Search": "Buscar"
     ]
 

@@ -1,4 +1,4 @@
-# STRUCTURE — Música Local 1.0.3
+# STRUCTURE — Wyrm 1.0.3
 
 > Inventario de los archivos incluidos en esta entrega, generado a partir del árbol real. Compatibilidad objetivo: macOS 12+; implementación nativa SwiftUI / AppKit / AVFoundation.
 
@@ -7,7 +7,8 @@
 ```text
 MusicaLocal_1.0.3/
 ├── assets/
-│   └── AppIcon.png
+│   ├── AppIcon.png                # Icono anterior
+│   └── dragonicon.png             # Fuente del icono de Wyrm
 ├── resources/
 │   └── es.lproj/
 │       ├── InfoPlist.strings
@@ -83,7 +84,7 @@ MusicaLocal_1.0.3/
 └── TERMINOS_Y_CONDICIONES.md
 ```
 
-Al compilar se crean **`logs/`**, **`release/app/MusicaLocal.app`** y **`release/zip/MusicaLocal V1.0.3.zip`** como salidas locales del build.
+Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V1.0.3.zip`** como salidas locales del build.
 
 ## 2. Responsabilidad de los módulos
 
@@ -164,7 +165,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Iniciar Música Local] --> B{Primera apertura?}
+    A[Iniciar Wyrm] --> B{Primera apertura?}
     B -->|Sí| C[Asistente: bienvenida y acuerdos]
     C --> D[Importar ajustes o crear nuevos]
     D --> E[Apariencia, atajos, audio y visualizador]
@@ -201,7 +202,7 @@ flowchart TD
     E -->|No| F[Registrar fallo, preservar app anterior]
     E -->|Sí| G[Generar Info.plist y recursos en app temporal]
     G --> H[Crear icono AppIcon.icns]
-    H --> I[Validar y publicar MusicaLocal.app]
+    H --> I[Validar y publicar Wyrm.app]
     I --> J[Escribir registro de compilación]
 ```
 

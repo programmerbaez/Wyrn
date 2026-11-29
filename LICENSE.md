@@ -1,4 +1,4 @@
-# Licencia MIT — Música Local
+# Licencia MIT — Wyrm
 
 Copyright (c) 2026 Andrés Báez
 

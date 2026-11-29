@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# DMG Música Local — fondo Retina (1x + 2x) generado desde Swift, sin Homebrew.
+# DMG Wyrm — fondo Retina (1x + 2x) generado desde Swift, sin Homebrew.
 # Pensado para macOS 12 (Monterey).
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-APP="$ROOT/release/app/MusicaLocal.app"
+APP="$ROOT/release/app/Wyrm.app"
 SWIFT_SRC="$ROOT/DMGBackground.swift"
 
 # ── Geometría (todo en PUNTOS, no en píxeles) ───────────────────────────────
@@ -35,8 +35,8 @@ done
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo 'ERROR: Versión inválida en la aplicación.'; exit 1; }
-OUT="$ROOT/dist/MusicaLocal-$VERSION.dmg"
-VOLUME="Música Local $VERSION"
+OUT="$ROOT/dist/Wyrm-$VERSION.dmg"
+VOLUME="Wyrm $VERSION"
 
 mkdir -p "$ROOT/dist"
 TMP="$(mktemp -d "${TMPDIR:-/tmp/}musicalocal-dmg.XXXXXXXX")"
@@ -81,7 +81,7 @@ fi
 
 # ── 2. Contenido del volumen ─────────────────────────────────────────────────
 echo '[2/6] Preparando instalador...'
-ditto "$APP" "$STAGE/MusicaLocal.app"
+ditto "$APP" "$STAGE/Wyrm.app"
 ln -s /Applications "$STAGE/Aplicaciones"
 
 SIZE_MB=$(( $(du -sm "$STAGE" | cut -f1) + 20 ))
@@ -136,7 +136,7 @@ on run argv
         set text size of viewOptions to 12
         set background picture of viewOptions to ((POSIX file (mountPath & "/.background/" & bgName)) as alias)
 
-        set position of item "MusicaLocal.app" of theWindow to {appX, iconY}
+        set position of item "Wyrm.app" of theWindow to {appX, iconY}
         set position of item "Aplicaciones" of theWindow to {linkX, iconY}
 
         -- Finder a veces ignora los bounds hasta que cambia la vista: se repiten.
@@ -164,7 +164,7 @@ DEVICE=""
 
 # ── 6. Imagen final comprimida ───────────────────────────────────────────────
 echo '[6/6] Comprimiendo imagen final...'
-FINAL="$TMP/MusicaLocal-$VERSION.dmg"
+FINAL="$TMP/Wyrm-$VERSION.dmg"
 hdiutil convert "$RAW" -format UDZO -imagekey zlib-level=9 -o "$FINAL" >/dev/null
 mv -f "$FINAL" "$OUT"
 echo "Instalador generado: $OUT"

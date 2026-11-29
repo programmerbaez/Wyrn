@@ -20,7 +20,7 @@ struct MainWindowChrome: NSViewRepresentable {
     }
 
     private func configure(_ window: NSWindow?) {
-        guard let window = window, !(window is NSPanel), window.title == "Música Local" else { return }
+        guard let window = window, !(window is NSPanel), window.title == "Wyrm" else { return }
         window.styleMask.insert(.fullSizeContentView)
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -94,8 +94,8 @@ struct WindowControls: View {
 /// Ventana principal de la app, incluso cuando el mini reproductor está visible.
 private enum AppWindow {
     static var main: NSWindow? {
-        if let win = NSApp.keyWindow, !(win is NSPanel), win.title == "Música Local" { return win }
-        if let win = NSApp.windows.first(where: { !($0 is NSPanel) && $0.title == "Música Local" }) {
+        if let win = NSApp.keyWindow, !(win is NSPanel), win.title == "Wyrm" { return win }
+        if let win = NSApp.windows.first(where: { !($0 is NSPanel) && $0.title == "Wyrm" }) {
             return win
         }
         return NSApp.windows.first { !($0 is NSPanel) }

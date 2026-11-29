@@ -1,4 +1,4 @@
-// Cola de reproducción de Música Local. SwiftUI compatible con macOS 12.
+// Cola de reproducción de Wyrm. SwiftUI compatible con macOS 12.
 import SwiftUI
 
 /// Acceso visible y autónomo por ventana. Cada botón controla su propio popover:

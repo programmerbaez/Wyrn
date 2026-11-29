@@ -1,4 +1,4 @@
-// Música Local — fondo del instalador generado con AppKit.
+// Wyrm — fondo del instalador generado con AppKit.
 // El diseño se dibuja a partir de rutas y texto, sin imágenes externas.
 // Uso: ./DMGBackground <ancho> <alto> <salida.png> [escala] [versión]
 // <ancho> y <alto> están en PUNTOS (lo que Finder muestra). Con escala 2 el PNG
@@ -97,7 +97,7 @@ func draw(width w: CGFloat, height h: CGFloat, version: String) {
 
     // Todo el texto se escala en función de las dimensiones del DMG.
     let titleSize = min(47, max(28, w * 0.060))
-    textCentered("Música Local", centerX: w/2, baselineY: h*0.765,
+    textCentered("Wyrm", centerX: w/2, baselineY: h*0.765,
                  size: titleSize, serif: true, weight: .semibold, foreground: color(39, 59, 29))
     textCentered("Tu música. Tu espacio.", centerX: w/2, baselineY: h*0.697,
                  size: min(20, w*0.027), serif: true, foreground: color(94, 112, 66), italic: true)

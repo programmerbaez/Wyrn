@@ -51,10 +51,10 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
         }
 
         // Mantener la referencia a la ventana base sin destruir su SwiftUI state.
-        if let window = NSApp.keyWindow, !(window is NSPanel), window.title == "Música Local" {
+        if let window = NSApp.keyWindow, !(window is NSPanel), window.title == "Wyrm" {
             mainWindow = window
         } else if let window = NSApp.windows.first(where: {
-            !($0 is NSPanel) && $0.title == "Música Local"
+            !($0 is NSPanel) && $0.title == "Wyrm"
         }) {
             mainWindow = window
         }
@@ -131,7 +131,7 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
 
     private func findMainWindow() -> NSWindow? {
         NSApp.windows.first(where: {
-            !($0 is NSPanel) && $0.title == "Música Local"
+            !($0 is NSPanel) && $0.title == "Wyrm"
         })
     }
 

@@ -17,8 +17,8 @@ struct UpdateMenuButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Actualizaciones de Música Local")
-        .accessibilityLabel("Actualizaciones de Música Local")
+        .help("Actualizaciones de Wyrm")
+        .accessibilityLabel("Actualizaciones de Wyrm")
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             updateMenu
         }
@@ -54,12 +54,12 @@ struct UpdateMenuButton: View {
             case .idle:
                 EmptyView()
             case .upToDate:
-                Label("Música Local está al día", systemImage: "checkmark.circle")
+                Label("Wyrm está al día", systemImage: "checkmark.circle")
             case let .available(archive):
                 Label("Versión \(archive.version.description) disponible", systemImage: "arrow.down.circle")
                 Button("Descargar e instalar") { updates.install(archive) }
                     .buttonStyle(.borderedProminent)
-                Text("Música Local se reiniciará al terminar.")
+                Text("Wyrm se reiniciará al terminar.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             case let .missingArchive(version):
@@ -67,7 +67,7 @@ struct UpdateMenuButton: View {
             case let .failed(message):
                 Text(message)
             case let .installed(version):
-                Text("Versión \(version.description) instalada. Reinicia Música Local para abrirla.")
+                Text("Versión \(version.description) instalada. Reinicia Wyrm para abrirla.")
             }
         }
     }

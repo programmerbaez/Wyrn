@@ -177,7 +177,7 @@ actor LyricsStore {
         var request = URLRequest(url: endpoint, timeoutInterval: 12)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let version = AppVersion.current ?? "desarrollo"
-        request.setValue("MusicaLocal/\(version) (https://github.com/programmerbaez/MusicaLocal)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Wyrm/\(version) (https://github.com/programmerbaez/MusicaLocal)", forHTTPHeaderField: "User-Agent")
         defer { nextRequest = Date().addingTimeInterval(0.5) }
         let (data, response) = try await session.data(for: request)
         try Task.checkCancellation()

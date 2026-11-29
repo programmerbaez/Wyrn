@@ -18,7 +18,7 @@ enum AboutMusicaLocal {
             backing: .buffered,
             defer: false
         )
-        window.title = "Acerca de Música Local"
+        window.title = "Acerca de Wyrm"
         window.isReleasedWhenClosed = false
         window.minSize = size
         window.maxSize = size
@@ -53,7 +53,7 @@ private struct AboutMusicaLocalView: View {
             }
             .padding(.top, 9)
 
-            Text("Música Local")
+            Text("Wyrm")
                 .font(.system(size: 24, weight: .bold))
             Text(AppVersion.label)
                 .font(.system(size: 12))
@@ -98,7 +98,7 @@ private struct AboutMusicaLocalView: View {
 }
 
 /// Los archivos .md se mantienen en Resources, pero se leen como texto dentro
-/// de una ventana de Música Local. Nunca se envían a NSWorkspace para abrirlos.
+/// de una ventana de Wyrm. Nunca se envían a NSWorkspace para abrirlos.
 enum LegalDocuments {
     private static var window: NSWindow?
     private static let selection = LegalDocumentSelection()
@@ -116,7 +116,7 @@ enum LegalDocuments {
             backing: .buffered,
             defer: false
         )
-        window.title = "Documentos legales · Música Local"
+        window.title = "Documentos legales · Wyrm"
         window.minSize = NSSize(width: 490, height: 350)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: LegalDocumentsView(selection: selection))
@@ -319,7 +319,7 @@ private struct LegalDocumentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Documentación legal")
                         .font(.system(size: 17, weight: .semibold))
-                    Text("Consulta las condiciones y políticas de Música Local")
+                    Text("Consulta las condiciones y políticas de Wyrm")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }

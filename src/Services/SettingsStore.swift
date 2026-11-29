@@ -111,7 +111,7 @@ final class SettingsStore {
             enc.outputFormatting = [.prettyPrinted, .sortedKeys]
             try enc.encode(settings).write(to: Self.fileURL, options: .atomic)
         } catch {
-            NSLog("Música Local: no se pudieron guardar los ajustes: %@", String(describing: error))
+            NSLog("Wyrm: no se pudieron guardar los ajustes: %@", String(describing: error))
         }
     }
 }

@@ -1,11 +1,11 @@
-# AGENTS.md — Música Local
+# AGENTS.md — Wyrm
 
 > **Instrucciones para asistentes de programación (Codex, Claude Code y agentes similares).**
 > Aplican al repositorio completo desde su raíz. Léelas antes de editar archivos. Si hay instrucciones adicionales en carpetas específicas, aplícalas sin contradecir las restricciones fundamentales de compatibilidad y seguridad.
 
 ## 1. Misión y contexto
 
-**Música Local 1.0.3** es un reproductor nativo de música local para macOS, gratuito, de código abierto y distribuido bajo **MIT**. Desarrollador: **Andrés Báez**. La interfaz actual está en **español**; en futuras versiones se prevé internacionalización.
+**Wyrm 1.0.3** es un reproductor nativo de música local para macOS, gratuito, de código abierto y distribuido bajo **MIT**. Desarrollador: **Andrés Báez**. La interfaz actual está en **español**; en futuras versiones se prevé internacionalización.
 
 Objetivos del proyecto:
 
@@ -85,7 +85,7 @@ src/
     Main/                        Biblioteca, filas, controles de reproducción
     MiniPlayer/                  Mini compacto y ampliado
     Settings/                    Ajustes y asistente inicial
-assets/AppIcon.png                Icono fuente oficial
+assets/dragonicon.png                Icono fuente oficial
 resources/es.lproj/              Localización española
 build.sh                         Compilación del .app
 ```
@@ -209,12 +209,12 @@ Ruta habitual:
 - Conserva en el `Info.plist` generado por `build.sh`:
   - `CFBundleIdentifier = com.local.musicalocal`
   - `CFBundleIconFile = AppIcon` (macOS resuelve `AppIcon.icns`)
-  - `CFBundleName` y `CFBundleDisplayName = Música Local`
+  - `CFBundleName` y `CFBundleDisplayName = Wyrm`
   - `CFBundleShortVersionString = 1.0.3`
   - `LSMinimumSystemVersion = 12.0`
   - `LSApplicationCategoryType = public.app-category.music`
   - desarrollo/localización en español.
-- Mantén la generación de `Contents/Resources/AppIcon.icns` desde `assets/AppIcon.png` usando `sips`/`iconutil`, y el recurso PNG si lo requieren las vistas.
+- Mantén la generación de `Contents/Resources/AppIcon.icns` desde `assets/dragonicon.png` usando `sips`/`iconutil`, y el recurso PNG si lo requieren las vistas.
 - La versión base que solucionó el icono nativo mantuvo **firma ad hoc** del bundle con `codesign --force --deep --sign -` cuando está disponible. No alteres el esquema de firma sin necesidad y sin comprobación en dispositivo.
 - `NowPlayingBridge` entrega metadatos y comandos multimedia al sistema; macOS decide qué iconos y controles muestra en Touch Bar y Control Strip. **No prometas posición o visibilidad absoluta del icono**.
 - Si se cambia `build.sh` para publicar en `release/dmg/` en lugar de la raíz, **conserva exactamente la lógica funcional del icono, bundle ID y firma**.
@@ -230,7 +230,7 @@ chmod +x build.sh
 
 `build.sh` detecta `MusicaLocal.swift` y los `*.swift` de `src/`, ejecuta `swiftc -parse-as-library -O -target <arquitectura>-apple-macos12.0`, crea el paquete `.app`, incorpora recursos `es.lproj`, documentos legales, icono `.icns`, `Info.plist` y genera logs.
 
-**Ruta de salida:** **consulta el `build.sh` del checkout actual**. La base revisada en esta documentación publica `MusicaLocal.app` en la raíz, pero el flujo de distribución posterior puede haber sido adaptado para publicarla directamente en `release/dmg/MusicaLocal.app`. No cambies una ruta de salida establecida ni sus consumidores sin actualizar ambos scripts y la documentación.
+**Ruta de salida:** **consulta el `build.sh` del checkout actual**. La base revisada en esta documentación publica `Wyrm.app` en la raíz, pero el flujo de distribución posterior puede haber sido adaptado para publicarla directamente en `release/dmg/Wyrm.app`. No cambies una ruta de salida establecida ni sus consumidores sin actualizar ambos scripts y la documentación.
 
 ### DMG
 
@@ -329,4 +329,4 @@ Un cambio se considera listo para entrega **solo si**:
 5. No borra datos de usuario ni introduce archivos privados al repositorio.
 6. Registra claramente qué se comprobó y qué queda pendiente en hardware macOS.
 
-**Prioridad:** estabilidad de Música Local 1.0.3 > compatibilidad de Monterey > preservar la experiencia existente > mejoras opcionales > refactorizaciones estéticas.
+**Prioridad:** estabilidad de Wyrm 1.0.3 > compatibilidad de Monterey > preservar la experiencia existente > mejoras opcionales > refactorizaciones estéticas.
