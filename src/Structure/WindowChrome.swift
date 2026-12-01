@@ -22,6 +22,7 @@ struct MainWindowChrome: NSViewRepresentable {
     private func configure(_ window: NSWindow?) {
         guard let window = window, !(window is NSPanel), window.title == "Wyrm" else { return }
         window.styleMask.insert(.fullSizeContentView)
+        window.collectionBehavior.insert(.fullScreenPrimary)
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         // El contenido SwiftUI proporciona la translucidez y el gradiente.
@@ -49,8 +50,8 @@ struct WindowControls: View {
             button(.minimize, color: Color(red: 1.00, green: 0.79, blue: 0.19),
                    symbol: "minus", label: "Minimizar ventana")
             button(.zoom, color: Color(red: 0.23, green: 0.82, blue: 0.36),
-                   symbol: mini == nil ? "plus" : "arrow.up.left.and.arrow.down.right",
-                   label: mini == nil ? "Ampliar / restaurar ventana" : "Alternar barra y tarjeta")
+                   symbol: "arrow.up.left.and.arrow.down.right",
+                   label: mini == nil ? "Entrar o salir de pantalla completa (Opción: ampliar o restaurar)" : "Alternar barra y tarjeta")
         }
         .padding(.trailing, mini == nil ? 6 : 0)
     }
@@ -68,7 +69,12 @@ struct WindowControls: View {
                 switch kind {
                 case .close: win.performClose(nil)
                 case .minimize: win.miniaturize(nil)
-                case .zoom: win.zoom(nil)
+                case .zoom:
+                    if NSEvent.modifierFlags.contains(.option), !win.styleMask.contains(.fullScreen) {
+                        win.zoom(nil)
+                    } else {
+                        win.toggleFullScreen(nil)
+                    }
                 }
             }
         } label: {

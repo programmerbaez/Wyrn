@@ -108,7 +108,10 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
         }
         panel = win
         switchWindow(from: mainWindow, to: win) {
-            self.mainWindow?.orderOut(nil)
+            // La ventana principal conserva su Space al abrir el mini en pantalla completa.
+            if let main = self.mainWindow, !main.styleMask.contains(.fullScreen) {
+                main.orderOut(nil)
+            }
         }
     }
 
@@ -229,6 +232,7 @@ final class MiniPlayerController: NSObject, ObservableObject, NSWindowDelegate {
                               finish: @escaping () -> Void) {
         guard let outgoing = outgoing, let incoming = incoming,
               outgoing.isVisible, !outgoing.isMiniaturized, !incoming.isMiniaturized,
+              !outgoing.styleMask.contains(.fullScreen), !incoming.styleMask.contains(.fullScreen),
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             finish()
             focus(incoming)

@@ -31,7 +31,7 @@ struct LyricsPlayerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
                     Divider()
-                    lyricsPane
+                    lyricsPane()
                 }
             } else {
                 fullLayout
@@ -46,7 +46,9 @@ struct LyricsPlayerView: View {
 
     private var fullLayout: some View {
         GeometryReader { geometry in
-            let coverSize = max(1, min(218, geometry.size.width * 0.26, geometry.size.height * 0.55))
+            let coverSize = max(1, min(360, geometry.size.width * 0.26, geometry.size.height * 0.55))
+            let columnWidth = min(420, geometry.size.width * 0.37)
+            let fontSize = min(38, max(23, geometry.size.height / 22))
             HStack(spacing: 0) {
                 VStack(spacing: 12) {
                     ArtworkView(url: track.url, size: coverSize, large: true, corner: 16)
@@ -61,21 +63,21 @@ struct LyricsPlayerView: View {
                         }
                     }
                 }
-                .frame(width: min(300, geometry.size.width * 0.37))
+                .frame(width: columnWidth)
                 .frame(maxHeight: .infinity)
                 Divider()
-                lyricsPane
+                lyricsPane(fontSize: fontSize)
             }
         }
     }
 
     @ViewBuilder
-    private var lyricsPane: some View {
+    private func lyricsPane(fontSize: CGFloat = 23) -> some View {
         if let result = result {
             switch result {
             case let .lyrics(lyrics) where lyrics.hasTiming:
                 SyncedLyricsView(lyrics: lyrics, trackID: track.id, clock: clock, accent: accent.shown.color,
-                                 isPlaying: isPlaying, position: position, seek: seek)
+                                 isPlaying: isPlaying, position: position, seek: seek, fontSize: fontSize)
             case let .lyrics(lyrics):
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -205,6 +207,7 @@ private struct SyncedLyricsView: View {
     let isPlaying: Bool
     let position: () -> Double
     let seek: (Double) -> Void
+    let fontSize: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("lyricsFollow") private var follow = true
@@ -238,8 +241,10 @@ private struct SyncedLyricsView: View {
                             lyricRow(at: index).equatable()
                         }
                     }
+                    .frame(maxWidth: 800)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
                     .frame(minHeight: geometry.size.height)
                 }
             }
@@ -343,7 +348,7 @@ private struct SyncedLyricsView: View {
         let target = min(max(0, line.time + Double(steps) / 4), max(0, clock.duration))
         return LyricRow(line: line, active: active, past: index < (currentLine ?? 0),
                         showWords: active && showWords, currentWord: active ? currentWord : nil,
-                        wordStep: active ? wordStep : 0, animate: animate && !reduceMotion, target: target, accent: accent, useTextAccent: useTextAccent, seek: seek)
+                        wordStep: active ? wordStep : 0, animate: animate && !reduceMotion, target: target, accent: accent, useTextAccent: useTextAccent, seek: seek, fontSize: fontSize)
     }
 
     @discardableResult
@@ -396,13 +401,14 @@ private struct LyricRow: View, Equatable {
     let accent: Color
     let useTextAccent: Bool
     let seek: (Double) -> Void
+    let fontSize: CGFloat
 
     private var activeTextColor: Color { useTextAccent ? accent : .primary }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.active == rhs.active && lhs.past == rhs.past && lhs.showWords == rhs.showWords
             && lhs.currentWord == rhs.currentWord && lhs.wordStep == rhs.wordStep && lhs.animate == rhs.animate && lhs.target == rhs.target
-            && lhs.accent == rhs.accent && lhs.useTextAccent == rhs.useTextAccent && lhs.line == rhs.line
+            && lhs.fontSize == rhs.fontSize && lhs.accent == rhs.accent && lhs.useTextAccent == rhs.useTextAccent && lhs.line == rhs.line
     }
 
     var body: some View {
@@ -416,7 +422,7 @@ private struct LyricRow: View, Equatable {
                     Text(line.text)
                 }
             }
-            .font(.system(size: 23, weight: .semibold, design: .rounded))
+            .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .foregroundColor(active ? activeTextColor : .secondary)
             .opacity(past ? 0.65 : 1)
             .multilineTextAlignment(.leading)
