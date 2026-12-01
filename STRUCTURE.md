@@ -129,7 +129,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Views/Main/ColumnHeader.swift` | Cabeceras de columnas |
 | `src/Views/Main/ContentView.swift` | Vista de biblioteca y reproductor principal |
 | `src/Views/Main/HeaderBar.swift` | Cabecera principal |
-| `src/Views/Main/LyricsPlayerView.swift` | Vista de letras con lectura directa del tiempo del motor, resaltado y seguimiento independiente del desplazamiento |
+| `src/Views/Main/LyricsPlayerView.swift` | Vista de letras sincronizadas de hasta tres líneas, con lectura directa del motor y navegación independiente del resaltado |
 | `src/Views/Main/PlayerBar.swift` | Controles, volumen, progreso y visualizador |
 | `src/Views/Main/TrackRow.swift` | Fila de canción y resaltado activo |
 | `src/Views/MiniPlayer/MiniPlayerView.swift` | Interfaz mini compacta y ampliada |

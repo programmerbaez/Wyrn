@@ -214,83 +214,97 @@ private struct SyncedLyricsView: View {
     @AppStorage("lyricsSuspendOnScroll") private var suspendOnScroll = true
     @AppStorage("lyricsOffsets") private var offsets = Data()
 
-    @State private var suspended = false
+    @State private var browsedLine: Int?
     @State private var visible = false
     @State private var steps = 0
     @State private var currentLine: Int?
     @State private var currentWord: Int?
     @State private var wordStep = 0
 
+    private var centerLine: Int { browsedLine ?? currentLine ?? -1 }
+
+    private var visibleLines: Range<Int> {
+        max(0, centerLine - 1)..<min(lyrics.lines.count, centerLine + 2)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             controls
             Divider()
             GeometryReader { geometry in
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 6) {
-                            Color.clear.frame(height: 1).id(-1)
-                            ForEach(lyrics.lines.indices, id: \.self) { index in
-                                lyricRow(at: index).equatable().id(index)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 12)
-                        .padding(.bottom, geometry.size.height * 0.5)
-                    }
-                    .background(LyricsScrollObserver(onManualScroll: {
-                        if follow && suspendOnScroll { suspended = true }
-                    }, onVisibility: { visible = $0 }))
-                    .overlay(alignment: .bottomTrailing) {
-                        if suspended || !follow {
-                            Button("Volver a la línea actual") {
-                                suspended = false
-                                follow = true
-                                updateHighlight()
-                                scroll(proxy)
-                            }
-                            .padding(10)
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                            .padding(12)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(visibleLines, id: \.self) { index in
+                            lyricRow(at: index).equatable()
                         }
                     }
-                    .onAppear {
-                        steps = LyricsOffsets.steps(in: offsets, trackID: trackID)
-                        updateHighlight()
-                    }
-                    .onChange(of: offsets) { data in
-                        steps = LyricsOffsets.steps(in: data, trackID: trackID)
-                        updateHighlight()
-                    }
-                    .onChange(of: currentLine) { _ in
-                        if follow && !suspended { scroll(proxy) }
-                    }
-                    .onChange(of: visible) { shown in
-                        guard shown else { return }
-                        updateHighlight()
-                        if follow && !suspended { scroll(proxy, animated: false) }
-                    }
-                    .onChange(of: follow) { enabled in
-                        if enabled {
-                            suspended = false
-                            scroll(proxy)
-                        }
-                    }
-                    .onChange(of: showWords) { _ in updateHighlight() }
-                    .onChange(of: isPlaying) { _ in updateHighlight() }
-                    .onReceive(clock.$progress.removeDuplicates()) { _ in
-                        if visible { updateHighlight() }
-                    }
-                    .task(id: visible && isPlaying) {
-                        guard visible && isPlaying else { return }
-                        while !Task.isCancelled {
-                            updateHighlight()
-                            try? await Task.sleep(nanoseconds: 40_000_000)
-                        }
-                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: geometry.size.height)
+                }
+            }
+            navigation
+        }
+        .background(LyricsVisibilityObserver(onVisibility: { visible = $0 }))
+        .onAppear {
+            steps = LyricsOffsets.steps(in: offsets, trackID: trackID)
+            updateHighlight()
+            if !follow { browsedLine = centerLine }
+        }
+        .onChange(of: offsets) { data in
+            steps = LyricsOffsets.steps(in: data, trackID: trackID)
+            updateHighlight()
+        }
+        .onChange(of: currentLine) { _ in
+            if follow && !suspendOnScroll { browsedLine = nil }
+        }
+        .onChange(of: follow) { enabled in
+            browsedLine = enabled ? nil : centerLine
+        }
+        .onChange(of: visible) { shown in
+            if shown { updateHighlight() }
+        }
+        .onChange(of: showWords) { _ in updateHighlight() }
+        .onChange(of: isPlaying) { _ in updateHighlight() }
+        .onReceive(clock.$progress.removeDuplicates()) { _ in
+            if visible { updateHighlight() }
+        }
+        .task(id: visible && isPlaying) {
+            guard visible && isPlaying else { return }
+            while !Task.isCancelled {
+                let delay = updateHighlight()
+                try? await Task.sleep(nanoseconds: delay)
+            }
+        }
+    }
+
+    private var navigation: some View {
+        HStack(spacing: 12) {
+            Button { browsedLine = max(0, centerLine - 1) } label: {
+                Image(systemName: "chevron.up")
+            }
+            .disabled(centerLine <= 0)
+            .accessibilityLabel("Línea anterior")
+            .help("Línea anterior")
+
+            Button { browsedLine = centerLine + 1 } label: {
+                Image(systemName: "chevron.down")
+            }
+            .disabled(centerLine >= lyrics.lines.count - 1)
+            .accessibilityLabel("Línea siguiente")
+            .help("Línea siguiente")
+
+            Spacer()
+            if browsedLine != nil || !follow {
+                Button("Volver a la línea actual") {
+                    browsedLine = nil
+                    follow = true
+                    updateHighlight()
                 }
             }
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 
     private var controls: some View {
@@ -329,10 +343,11 @@ private struct SyncedLyricsView: View {
         let target = min(max(0, line.time + Double(steps) / 4), max(0, clock.duration))
         return LyricRow(line: line, active: active, past: index < (currentLine ?? 0),
                         showWords: active && showWords, currentWord: active ? currentWord : nil,
-                        wordStep: active ? wordStep : 0, target: target, accent: accent, useTextAccent: useTextAccent, seek: seek)
+                        wordStep: active ? wordStep : 0, animate: animate && !reduceMotion, target: target, accent: accent, useTextAccent: useTextAccent, seek: seek)
     }
 
-    private func updateHighlight() {
+    @discardableResult
+    private func updateHighlight() -> UInt64 {
         let time = position() - Double(steps) / 4
         let index = lyrics.lineIndex(at: time)
         let line = index.map { lyrics.lines[$0] }
@@ -349,14 +364,24 @@ private struct SyncedLyricsView: View {
         if currentLine != index { currentLine = index }
         if currentWord != word { currentWord = word }
         if wordStep != step { wordStep = step }
+
+        let nextLine = (index ?? -1) + 1
+        var delay = 0.25
+        if lyrics.lines.indices.contains(nextLine) {
+            delay = min(delay, lyrics.lines[nextLine].time - time)
+        }
+        if showWords, let line = line, !line.words.isEmpty {
+            let nextWord = (word ?? -1) + 1
+            if line.words.indices.contains(nextWord) {
+                delay = min(delay, line.words[nextWord].start - time)
+            }
+            if step < 4 && word != nil {
+                delay = min(delay, 0.04)
+            }
+        }
+        return UInt64(max(0.015, delay) * 1_000_000_000)
     }
 
-    private func scroll(_ proxy: ScrollViewProxy, animated: Bool = true) {
-        guard visible else { return }
-        withAnimation(animated && animate && !reduceMotion ? .easeOut(duration: 0.23) : nil) {
-            proxy.scrollTo(currentLine ?? -1, anchor: currentLine == nil ? .top : .center)
-        }
-    }
 }
 
 private struct LyricRow: View, Equatable {
@@ -366,6 +391,7 @@ private struct LyricRow: View, Equatable {
     let showWords: Bool
     let currentWord: Int?
     let wordStep: Int
+    let animate: Bool
     let target: Double
     let accent: Color
     let useTextAccent: Bool
@@ -375,7 +401,7 @@ private struct LyricRow: View, Equatable {
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.active == rhs.active && lhs.past == rhs.past && lhs.showWords == rhs.showWords
-            && lhs.currentWord == rhs.currentWord && lhs.wordStep == rhs.wordStep && lhs.target == rhs.target
+            && lhs.currentWord == rhs.currentWord && lhs.wordStep == rhs.wordStep && lhs.animate == rhs.animate && lhs.target == rhs.target
             && lhs.accent == rhs.accent && lhs.useTextAccent == rhs.useTextAccent && lhs.line == rhs.line
     }
 
@@ -399,6 +425,7 @@ private struct LyricRow: View, Equatable {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(RoundedRectangle(cornerRadius: 10).fill(accent).opacity(active ? 0.12 : 0))
+            .animation(animate ? .easeOut(duration: 0.2) : nil, value: active)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -419,50 +446,32 @@ private struct LyricRow: View, Equatable {
 
 }
 
-private struct LyricsScrollObserver: NSViewRepresentable {
-    let onManualScroll: () -> Void
+private struct LyricsVisibilityObserver: NSViewRepresentable {
     let onVisibility: (Bool) -> Void
 
     func makeNSView(context: Context) -> ObserverView { ObserverView() }
 
     func updateNSView(_ view: ObserverView, context: Context) {
-        view.onManualScroll = onManualScroll
         view.onVisibility = onVisibility
     }
 
     final class ObserverView: NSView {
-        var onManualScroll: (() -> Void)?
         var onVisibility: ((Bool) -> Void)?
-        private var monitor: Any?
         private var visibilityObserver: NSObjectProtocol?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let monitor = monitor { NSEvent.removeMonitor(monitor) }
             if let observer = visibilityObserver { NotificationCenter.default.removeObserver(observer) }
-            monitor = nil
             visibilityObserver = nil
             if let window = window {
                 visibilityObserver = NotificationCenter.default.addObserver(
                     forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
                 ) { [weak self] _ in self?.publishVisibility() }
-                monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .leftMouseDown]) { [weak self] event in
-                    guard let self = self, self.window === event.window,
-                          self.bounds.contains(self.convert(event.locationInWindow, from: nil)) else { return event }
-                    if event.type == .scrollWheel {
-                        if event.momentumPhase.isEmpty { self.onManualScroll?() }
-                    } else if let content = self.window?.contentView,
-                              content.hitTest(content.convert(event.locationInWindow, from: nil)) is NSScroller {
-                        self.onManualScroll?()
-                    }
-                    return event
-                }
             }
             publishVisibility()
         }
 
         deinit {
-            if let monitor = monitor { NSEvent.removeMonitor(monitor) }
             if let observer = visibilityObserver { NotificationCenter.default.removeObserver(observer) }
         }
 

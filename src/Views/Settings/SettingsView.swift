@@ -421,7 +421,7 @@ struct SettingsView: View {
     private var lyricsTab: some View {
         VStack(alignment: .leading, spacing: 14) {
             Toggle("Seguir automáticamente la línea actual", isOn: $lyricsFollow)
-            Toggle("Animar el desplazamiento", isOn: $lyricsAnimate)
+            Toggle("Animar el resaltado de la letra", isOn: $lyricsAnimate)
             Toggle("Resaltar palabras con marcas de tiempo", isOn: $lyricsWords)
             Toggle("Usar el color de acento en el texto activo", isOn: $lyricsActiveTextAccent)
             Picker("Título y artista largos", selection: $lyricsScrollMetadata) {
@@ -429,7 +429,7 @@ struct SettingsView: View {
                 Text("Desplazamiento automático").tag(true)
             }
             .pickerStyle(.menu)
-            Toggle("Suspender el seguimiento al desplazar manualmente", isOn: $lyricsSuspendOnScroll)
+            Toggle("Suspender el seguimiento al navegar por la letra", isOn: $lyricsSuspendOnScroll)
             if let track = p.nowPlaying {
                 Button("Restablecer el desfase de la canción actual") {
                     lyricsOffsets = LyricsOffsets.updating(lyricsOffsets, trackID: track.id, steps: 0)
