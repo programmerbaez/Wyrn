@@ -136,6 +136,8 @@ flowchart TD
 
 La configuración se edita posteriormente en **Wyrm → Configuración**. La carpeta se administra en **Configuración → Caché**.
 
+Pasa el cursor sobre la barra de progreso del reproductor principal o del mini ampliado para ver el tiempo al que saltarás al hacer clic.
+
 ### Letras sincronizadas
 
 Reproduce una canción y pulsa **Letras**, junto a **Cola**, para abrir la vista con carátula y letra. La carátula se centra en su columna, con el título y el artista alineados debajo. El texto de la línea activa usa el color de acento por defecto. La vista sincronizada muestra hasta tres líneas: la anterior, la actual y la siguiente. Usa las flechas para recorrer la letra y pulsa **Volver a la línea actual** para retomar el seguimiento. Haz clic en una línea sincronizada para saltar a su posición. En el mini reproductor, **Letras** abre una ventana acoplada a la derecha en el modo ampliado y debajo en el modo compacto. Puedes abrirla desde el botón junto a **Cola** o desde el menú de opciones.

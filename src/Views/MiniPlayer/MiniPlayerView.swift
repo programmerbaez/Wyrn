@@ -135,7 +135,7 @@ struct MiniPlayerView: View {
                     Spacer(minLength: 0)
                 }
                 songText
-                MiniProgress(player: player, clock: clock, showTimes: true)
+                MiniProgress(player: player, clock: clock, showTimes: true, tint: accent.shown.color)
                 HStack {
                     Spacer()
                     transport

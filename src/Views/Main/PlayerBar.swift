@@ -29,16 +29,14 @@ struct PlayerBar: View {
                 Text(fmt(clock.progress))
                     .font(.caption).monospacedDigit().foregroundColor(.secondary)
                     .frame(width: 46, alignment: .trailing)
-                Slider(
-                    value: $clock.progress,
-                    in: 0...max(clock.duration, 1),
+                PlaybackProgressSlider(
+                    value: $clock.progress, duration: clock.duration,
+                    enabled: p.nowPlaying != nil, tint: accent.shown.color,
                     onEditingChanged: { editing in
                         p.isSeeking = editing
                         if !editing { p.seek(clock.progress) }
                     }
                 )
-                .disabled(p.nowPlaying == nil)
-                .tint(accent.shown.color)
                 Text(fmt(clock.duration))
                     .font(.caption).monospacedDigit().foregroundColor(.secondary)
                     .frame(width: 46, alignment: .leading)

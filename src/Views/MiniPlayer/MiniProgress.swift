@@ -11,15 +11,16 @@ struct MiniProgress: View {
     @ObservedObject var player: Player
     @ObservedObject var clock: PlaybackClock
     let showTimes: Bool
+    let tint: Color
     @State private var dragging = false
     @State private var dragValue: Double = 0
 
     var body: some View {
         VStack(spacing: 2) {
-            Slider(value: Binding(
-                get: { dragging ? dragValue : min(clock.progress, max(clock.duration, 1)) },
+            PlaybackProgressSlider(value: Binding(
+                get: { dragging ? dragValue : clock.progress },
                 set: { dragValue = $0 }
-            ), in: 0...max(clock.duration, 1), onEditingChanged: { editing in
+            ), duration: clock.duration, enabled: player.nowPlaying != nil, tint: tint, onEditingChanged: { editing in
                 if editing {
                     dragging = true
                     dragValue = clock.progress
@@ -28,8 +29,6 @@ struct MiniProgress: View {
                     dragging = false
                 }
             })
-            .disabled(player.nowPlaying == nil)
-            .accessibilityLabel("Progreso de reproducción")
             if showTimes {
                 HStack {
                     Text(fmt(dragging ? dragValue : clock.progress))
