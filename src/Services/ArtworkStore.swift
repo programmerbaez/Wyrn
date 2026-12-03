@@ -274,6 +274,8 @@ final class ArtworkStore {
 
     // MARK: Imagen de carpeta (cover.jpg, folder.png…) con caché por directorio
 
+    static let artistPhotoNames = ["artist.jpg", "artist.jpeg", "artist.png", "band.jpg", "band.jpeg", "band.png"]
+
     private static let folderData = NSCache<NSString, NSData>()
     private static var foldersWithoutArt = Set<String>()
     private static let folderLock = NSLock()
@@ -297,7 +299,10 @@ final class ArtworkStore {
         if let files = try? FileManager.default.contentsOfDirectory(
             at: dir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
             let exts: Set<String> = ["jpg", "jpeg", "png"]
-            let images = files.filter { exts.contains($0.pathExtension.lowercased()) }
+            let images = files.filter {
+                exts.contains($0.pathExtension.lowercased())
+                    && !artistPhotoNames.contains($0.lastPathComponent.lowercased())
+            }
             let names = ["cover", "folder", "front", "album", "albumart", "artwork", "thumb"]
             for n in names {
                 if let f = images.first(where: { $0.deletingPathExtension().lastPathComponent.lowercased() == n }) {

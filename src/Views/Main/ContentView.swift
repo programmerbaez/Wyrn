@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var playlistError: String?
     @State private var showingLyrics = false
     @State private var metadataTrack: Track?
+    @State private var libraryBrowser = LibraryBrowserWindow()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,8 +37,6 @@ struct ContentView: View {
                 emptyPlaylist(playlist)
             } else if p.tracks.isEmpty {
                 emptyState
-            } else if p.visible.isEmpty {
-                noResults
             } else {
                 libraryList
             }
@@ -53,8 +52,13 @@ struct ContentView: View {
         .frame(minWidth: 780, idealWidth: 940, minHeight: 500, idealHeight: 640)
         .onChange(of: p.nowPlaying?.id) { if $0 == nil { showingLyrics = false } }
         .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false } }
-        .onChange(of: p.activePlaylistID) { _ in showingLyrics = false }
+        .onChange(of: p.activePlaylistID) { _ in
+            showingLyrics = false
+            libraryBrowser.close()
+        }
         .onChange(of: p.query) { _ in showingLyrics = false }
+        .onChange(of: p.folderURL) { _ in libraryBrowser.close() }
+        .onChange(of: p.libraryFilter) { _ in showingLyrics = false }
         .sheet(isPresented: $creatingPlaylist) { playlistForm }
         .sheet(item: $metadataTrack) { track in
             MetadataEditorView(track: track, player: p, accent: accent)
@@ -130,7 +134,19 @@ struct ContentView: View {
         GeometryReader { geo in
             let cols = ColumnLayout(total: geo.size.width)
             VStack(spacing: 0) {
-                ColumnHeader(cols: cols)
+                if let filter = p.libraryFilter {
+                    HStack {
+                        Text(filter.kind == .artist ? filter.title : "\(filter.title) · \(filter.artistTitle)")
+                            .font(.callout.weight(.semibold))
+                            .lineLimit(1)
+                        Spacer()
+                        Button("Quitar filtro") { p.setLibraryFilter(nil) }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    Divider()
+                }
+                ColumnHeader(cols: cols) { libraryBrowser.show($0, player: p) }
                 Divider()
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -190,6 +206,9 @@ struct ContentView: View {
                             }
                         }
                     }
+                    .overlay {
+                        if p.visible.isEmpty { noResults }
+                    }
                     .onAppear {
                         if let request = p.scrollRequest, request.revealLibrary {
                             proxy.scrollTo(request.id, anchor: .center)
@@ -248,7 +267,8 @@ struct ContentView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 40)).foregroundColor(.secondary)
             Text("Sin resultados").font(.title3.weight(.semibold))
-            Text("No hay coincidencias para “\(p.query)”.").foregroundColor(.secondary)
+            Text(p.query.isEmpty ? "No hay canciones para este filtro." : "No hay coincidencias para “\(p.query)”.")
+                .foregroundColor(.secondary)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

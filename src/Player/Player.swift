@@ -26,6 +26,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published var query = "" {
         didSet { if oldValue != query { scheduleSearch() } }
     }
+    @Published private(set) var libraryFilter: LibraryGroup?
+    var libraryBrowseTracks: [Track] { sortedCandidates }
+
     @Published private(set) var sortKey: SortKey?
     @Published private(set) var ascending = true
 
@@ -192,6 +195,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func resetLibraryForSetup() {
         stopPlayback()
         _ = bumpGeneration()
+        libraryFilter = nil
         folderURL = nil
         folderName = ""
         missingFolder = nil
@@ -227,6 +231,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func loadFolder(_ url: URL, useCache: Bool = true) {
         stopPlayback()
         let g = bumpGeneration()
+        libraryFilter = nil
         folderURL = url
         SettingsStore.shared.scheduleSave()
         folderName = url.lastPathComponent
@@ -456,6 +461,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func selectPlaylist(_ id: Playlist.ID?) {
         guard activePlaylistID != id else { return }
+        libraryFilter = nil
         activePlaylistID = id
         selectedID = nil
         shufflePlayed = nowPlaying.map { [$0.id] } ?? []
@@ -601,7 +607,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             searchLocale = locale
         }
         let query = SearchText(appliedQuery, locale: locale)
-        let list = appliedQuery.isEmpty ? sortedCandidates : sortedCandidates.filter { track in
+        let candidates = libraryFilter.map { group in
+            sortedCandidates.filter { group.matches($0) }
+        } ?? sortedCandidates
+        let list = appliedQuery.isEmpty ? candidates : candidates.filter { track in
             if let key = searchKeys[track.id], key.describes(track) {
                 return key.contains(query)
             }
@@ -626,6 +635,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 shufflePlan = updatedPlan
             }
         }
+    }
+
+    func setLibraryFilter(_ group: LibraryGroup?) {
+        guard libraryFilter != group else { return }
+        libraryFilter = group
+        rebuildVisible(refreshCandidates: false)
+        selectFirstIfNeeded()
     }
 
     func toggleSort(_ key: SortKey) {

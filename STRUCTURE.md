@@ -94,6 +94,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 |---|---|
 | `src/Models/AccentModel.swift` | Selección cromática según carátula y respaldo del sistema |
 | `src/Models/ColumnLayout.swift` | Disposición de columnas en la biblioteca |
+| `src/Models/LibraryGroup.swift` | Identidad de los filtros de artista y álbum |
 | `src/Models/Lyrics.swift` | LRC tradicional y extendido, intervalos y búsqueda binaria por tiempo |
 | `src/Models/LyricsfileTiming.swift` | Lectura de bloques temporales compatibles de Lyricsfile 1.0 |
 | `src/Models/PlaybackModels.swift` | Estado de reproducción, reloj y modos |
@@ -127,6 +128,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Views/Components/AudioLevelVisualizer.swift` | Visualizador de amplitud con cinco estilos |
 | `src/Views/Components/PlaybackQueueView.swift` | Cola actual e interacción |
 | `src/Views/Main/ColumnHeader.swift` | Cabeceras de columnas |
+| `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas y álbumes con imágenes locales |
 | `src/Views/Main/ContentView.swift` | Vista de biblioteca y reproductor principal |
 | `src/Views/Main/HeaderBar.swift` | Cabecera principal |
 | `src/Views/Main/LyricsPlayerView.swift` | Vista de letras sincronizadas de hasta tres líneas, con lectura directa del motor y navegación independiente del resaltado |

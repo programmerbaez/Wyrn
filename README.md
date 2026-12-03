@@ -138,6 +138,12 @@ La configuración se edita posteriormente en **Wyrm → Configuración**. La car
 
 Pasa el cursor sobre la barra de progreso del reproductor principal o del mini ampliado para ver el tiempo al que saltarás al hacer clic.
 
+### Explorar por artista o álbum
+
+Haz clic en **Artista** o **Álbum** en la cabecera de la biblioteca. Se abre una ventana con tarjetas ordenadas de A a Z para la biblioteca o lista de reproducción activa. Selecciona una tarjeta para filtrar las canciones. Usa **Quitar filtro** para volver a la lista completa. Con clic secundario en una cabecera puedes seguir cambiando el orden de la lista.
+
+Las tarjetas de álbum usan las portadas incrustadas en las canciones o las imágenes de su carpeta. Para la foto de un artista o banda, guarda `artist.jpg` o `band.jpg` en la carpeta del artista o del álbum dentro de la biblioteca. También se admiten `.jpeg` y `.png`. Si falta la imagen, Wyrm muestra un icono.
+
 ### Letras sincronizadas
 
 Reproduce una canción y pulsa **Letras**, junto a **Cola**, para abrir la vista con carátula y letra. La carátula se centra en su columna, con el título y el artista alineados debajo. El texto de la línea activa usa el color de acento por defecto. La vista sincronizada muestra hasta tres líneas: la anterior, la actual y la siguiente. Usa las flechas para recorrer la letra y pulsa **Volver a la línea actual** para retomar el seguimiento. Haz clic en una línea sincronizada para saltar a su posición. En el mini reproductor, **Letras** abre una ventana acoplada a la derecha en el modo ampliado y debajo en el modo compacto. Puedes abrirla desde el botón junto a **Cola** o desde el menú de opciones.
