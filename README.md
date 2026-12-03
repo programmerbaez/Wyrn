@@ -140,9 +140,9 @@ Pasa el cursor sobre la barra de progreso del reproductor principal o del mini a
 
 ### Explorar por artista o álbum
 
-Haz clic en **Artista** o **Álbum** en la cabecera de la biblioteca. Se abre una ventana con tarjetas ordenadas de A a Z para la biblioteca o lista de reproducción activa. Selecciona una tarjeta para filtrar las canciones. Usa **Quitar filtro** para volver a la lista completa. Con clic secundario en una cabecera puedes seguir cambiando el orden de la lista.
+Haz clic en **Artista** o **Álbum** en la cabecera de la biblioteca. Se abre una ventana con tarjetas ordenadas de A a Z para la biblioteca o lista de reproducción activa. Los álbumes se agrupan por título aunque las canciones tengan artistas distintos. Selecciona una tarjeta para filtrar las canciones. Usa **Quitar filtro** para volver a la lista completa. Con clic secundario en una cabecera puedes seguir cambiando el orden de la lista.
 
-Las tarjetas de álbum usan las portadas incrustadas en las canciones o las imágenes de su carpeta. Para la foto de un artista o banda, guarda `artist.jpg` o `band.jpg` en la carpeta del artista o del álbum dentro de la biblioteca. También se admiten `.jpeg` y `.png`. Si falta la imagen, Wyrm muestra un icono.
+Las tarjetas de álbum usan las portadas incrustadas en las canciones o las imágenes de su carpeta. Para la foto de un artista o banda, guarda `artist.jpg` o `band.jpg` en la carpeta del artista o del álbum dentro de la biblioteca. También se admiten `.jpeg` y `.png`. Si falta una foto local, **Fotos en línea** busca el nombre del artista en Wikidata y descarga una miniatura de Wikimedia Commons cuando encuentra una coincidencia con foto. Cada foto descargada enlaza a sus créditos. Puedes desactivar la búsqueda desde la ventana **Artistas**. Si falta la imagen, Wyrm muestra un icono.
 
 ### Letras sincronizadas
 

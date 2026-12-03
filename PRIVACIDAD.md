@@ -21,6 +21,10 @@ Al pulsar **Identificar canción**, la aplicación lee localmente parte del arch
 
 Al aplicar cambios, se crea una copia de recuperación local junto al archivo musical. El resto de la biblioteca queda fuera de la operación.
 
+## Fotos de artistas
+
+Si **Fotos en línea** está activado en la ventana **Artistas**, Wyrm envía a Wikidata el nombre que figura en los metadatos de cada artista visible sin foto local. Si hay una foto asociada, solicita a Wikimedia Commons su miniatura y créditos. Estos servicios reciben la información normal de conexión, como la dirección IP. Wyrm no envía archivos musicales, rutas, títulos de canciones ni álbumes para esta función. Puedes desactivar las consultas desde **Artistas**. [Privacidad de Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy)
+
 ## Archivos musicales y derechos
 
 Los archivos de música y sus metadatos pertenecen a sus respectivos titulares. El programa no transfiere derechos sobre esos contenidos.

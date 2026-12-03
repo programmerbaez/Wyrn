@@ -136,7 +136,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 if let filter = p.libraryFilter {
                     HStack {
-                        Text(filter.kind == .artist ? filter.title : "\(filter.title) · \(filter.artistTitle)")
+                        Text(filter.title)
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
                         Spacer()

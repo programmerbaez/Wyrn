@@ -45,6 +45,7 @@ private struct LibraryBrowserView: View {
     let selection: LibraryGroup?
     let select: (LibraryGroup?) -> Void
     private let entries: [Entry]
+    @AppStorage("downloadArtistPhotos") private var downloadPhotos = true
 
     init(kind: LibraryGroup.Kind, tracks: [Track], folder: URL?, selection: LibraryGroup?,
          select: @escaping (LibraryGroup?) -> Void) {
@@ -54,9 +55,7 @@ private struct LibraryBrowserView: View {
         self.select = select
         let groups = Dictionary(grouping: tracks) { LibraryGroup(kind: kind, track: $0) }
         entries = groups.map { Entry(id: $0.key, tracks: $0.value) }.sorted {
-            let order = $0.id.title.localizedStandardCompare($1.id.title)
-            if order != .orderedSame { return order == .orderedAscending }
-            return $0.id.artistTitle.localizedStandardCompare($1.id.artistTitle) == .orderedAscending
+            $0.id.title.localizedStandardCompare($1.id.title) == .orderedAscending
         }
     }
 
@@ -65,6 +64,10 @@ private struct LibraryBrowserView: View {
             HStack {
                 Text(kind.title).font(.title2.weight(.semibold))
                 Spacer()
+                if kind == .artist {
+                    Toggle("Fotos en línea", isOn: $downloadPhotos)
+                        .help("Busca el nombre del artista en Wikidata si falta una foto local")
+                }
                 Button("Quitar filtro") { select(nil) }
                     .disabled(selection == nil)
             }
@@ -82,56 +85,85 @@ private struct LibraryBrowserView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    @ViewBuilder
     private func card(_ entry: Entry) -> some View {
         let group = entry.id
-        return Button { select(group) } label: {
+        let urls = entry.tracks.map(\.url)
+        if kind == .artist {
+            ArtistPhotoView(group: group, trackURLs: urls, folder: folder,
+                            downloadsEnabled: downloadPhotos, selected: selection == group) {
+                select(group)
+            }
+        } else {
+            LibraryBrowserCard(title: group.title, selected: selection == group, action: { select(group) }) {
+                ArtworkView(url: urls.first, size: 126, large: true, corner: 9,
+                            fallbackURLs: Array(urls.dropFirst()))
+            }
+        }
+    }
+}
+
+private struct LibraryBrowserCard<Picture: View>: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+    @ViewBuilder let picture: () -> Picture
+
+    var body: some View {
+        Button(action: action) {
             VStack(spacing: 7) {
-                if kind == .artist {
-                    ArtistPhotoView(trackURLs: entry.tracks.map(\.url), folder: folder)
-                } else {
-                    let urls = entry.tracks.map(\.url)
-                    ArtworkView(url: urls.first, size: 126, large: true, corner: 9,
-                                fallbackURLs: Array(urls.dropFirst()))
-                        .accessibilityHidden(true)
-                }
-                Text(group.title).font(.headline).lineLimit(2)
-                if kind == .album {
-                    Text(group.artistTitle).font(.caption).foregroundColor(.secondary).lineLimit(1)
-                }
+                picture().accessibilityHidden(true)
+                Text(title).font(.headline).lineLimit(2)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 12)
-                .fill(Color.primary.opacity(selection == group ? 0.12 : 0.045)))
+                .fill(Color.primary.opacity(selected ? 0.12 : 0.045)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(kind == .album ? "\(group.title) · \(group.artistTitle)" : group.title)
+        .help(title)
     }
 }
 
 private struct ArtistPhotoView: View {
+    let group: LibraryGroup
     let trackURLs: [URL]
     let folder: URL?
-    @State private var photo: NSImage?
+    let downloadsEnabled: Bool
+    let selected: Bool
+    let action: () -> Void
+
+    @State private var localPhoto: NSImage?
+    @State private var downloaded: ArtistPhotoStore.Photo?
+    @State private var checkedLocal = false
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 9).fill(Color.primary.opacity(0.08))
-            if let photo = photo {
-                Image(nsImage: photo).resizable().aspectRatio(contentMode: .fill)
-            } else {
-                Image(systemName: "person.2.fill")
-                    .font(.system(size: 38))
-                    .foregroundColor(.secondary)
+        VStack(spacing: 3) {
+            LibraryBrowserCard(title: group.title, selected: selected, action: action) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9).fill(Color.primary.opacity(0.08))
+                    if let photo = localPhoto ?? (downloadsEnabled ? downloaded?.image : nil) {
+                        Image(nsImage: photo).resizable().aspectRatio(contentMode: .fill)
+                    } else {
+                        Image(systemName: "person.2.fill")
+                            .font(.system(size: 38))
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .frame(width: 126, height: 126)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            }
+            if downloadsEnabled, let downloaded = downloaded {
+                Link(downloaded.credit, destination: downloaded.source)
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .help(downloaded.credit)
             }
         }
-        .frame(width: 126, height: 126)
-        .clipShape(RoundedRectangle(cornerRadius: 9))
-        .accessibilityHidden(true)
-        .task {
-            if photo == nil {
+        .task(id: downloadsEnabled) {
+            if !checkedLocal {
                 let lookup = Task.detached(priority: .utility) {
                     Self.loadPhoto(trackURLs: trackURLs, folder: folder)
                 }
@@ -140,7 +172,13 @@ private struct ArtistPhotoView: View {
                 } onCancel: {
                     lookup.cancel()
                 }
-                if !Task.isCancelled { photo = image }
+                guard !Task.isCancelled else { return }
+                localPhoto = image
+                checkedLocal = true
+            }
+            if downloadsEnabled && localPhoto == nil && downloaded == nil && !group.name.isEmpty {
+                let photo = await ArtistPhotoStore.shared.photo(for: group.name)
+                if !Task.isCancelled { downloaded = photo }
             }
         }
     }

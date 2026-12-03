@@ -102,6 +102,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Player/Player.swift` | Reproducción, navegación, cola y coordinación de motores |
 | `src/Services/ArtworkDisk.swift` | Miniaturas y persistencia de carátulas |
 | `src/Services/ArtworkStore.swift` | Carga de carátulas en memoria |
+| `src/Services/ArtistPhotoStore.swift` | Búsqueda por nombre en Wikidata y miniaturas con créditos de Wikimedia Commons |
 | `src/Services/AudioEnhancementEngine.swift` | AVAudioEngine y perfiles experimentales de ecualización |
 | `src/Services/AudioAtomics/` | Publicación del nivel RMS y final de segmento con operaciones atómicas sin bloqueos |
 | `src/Services/FilenameParser.swift` | Extracción de datos desde nombres de archivos |
@@ -128,7 +129,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Views/Components/AudioLevelVisualizer.swift` | Visualizador de amplitud con cinco estilos |
 | `src/Views/Components/PlaybackQueueView.swift` | Cola actual e interacción |
 | `src/Views/Main/ColumnHeader.swift` | Cabeceras de columnas |
-| `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas y álbumes con imágenes locales |
+| `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas y álbumes con imágenes locales y fotos de artistas en línea |
 | `src/Views/Main/ContentView.swift` | Vista de biblioteca y reproductor principal |
 | `src/Views/Main/HeaderBar.swift` | Cabecera principal |
 | `src/Views/Main/LyricsPlayerView.swift` | Vista de letras sincronizadas de hasta tres líneas, con lectura directa del motor y navegación independiente del resaltado |
