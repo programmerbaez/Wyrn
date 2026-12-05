@@ -320,7 +320,7 @@ actor ArtistPhotoStore {
         try Task.checkCancellation()
         guard Self.permittedURL(url) else { throw FetchError.response }
         var request = URLRequest(url: url)
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.2"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.4"
         request.setValue("Wyrm/\(version) (https://github.com/programmerbaez/Wyrn)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw FetchError.response }

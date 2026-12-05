@@ -9,7 +9,7 @@ RELEASE_DIR="$ROOT/release"
 OUTPUT_DIR="$RELEASE_DIR/app"
 OUTPUT_APP="$OUTPUT_DIR/$APP_NAME"
 ZIP_DIR="$RELEASE_DIR/zip"
-RELEASE_VERSION="1.1.2"
+RELEASE_VERSION="1.1.4"
 ZIP_NAME="Wyrm V$RELEASE_VERSION.zip"
 OUTPUT_ZIP="$ZIP_DIR/$ZIP_NAME"
 PUBLISH_LOCK=""
@@ -99,7 +99,7 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>7</string>
+  <key>CFBundleVersion</key><string>8</string>
   <key>CFBundleShortVersionString</key><string>$RELEASE_VERSION</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
