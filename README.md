@@ -144,7 +144,7 @@ Haz clic en **Artista**, **Álbum** o **Género** en la cabecera de la bibliotec
 
 La columna **Género** muestra la etiqueta guardada en cada archivo. Las pistas sin etiqueta aparecen en **Sin género**. La reproducción automática y el modo aleatorio siguen el filtro activo. La cola manual conserva la prioridad.
 
-Los créditos separados por barras, punto y coma o «feat.» / «ft.» aparecen en la tarjeta de cada artista. Por ejemplo, **Witchblades** aparece bajo **Lil Peep** y **Lil Tracy**. La fila conserva el crédito del archivo.
+Los créditos separados por barras, comas, punto y coma o «feat.» / «ft.» aparecen en la tarjeta de cada artista. Por ejemplo, **Witchblades** aparece bajo **Lil Peep** y **Lil Tracy**. La fila conserva el crédito del archivo.
 
 Las pistas comparten una carátula por título y artista del álbum. Si falta ese artista, se agrupan las pistas del mismo álbum en una carpeta. Wyrm usa una portada incrustada de cualquiera de las pistas y luego busca una imagen de carpeta. La guarda en `~/Library/Application Support/MusicaLocal/AlbumArt/` cuando la caché está activada.
 

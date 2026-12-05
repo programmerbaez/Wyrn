@@ -23,7 +23,7 @@ struct LibraryGroup: Hashable {
             .replacingOccurrences(of: #"\s+\b(?:feat\.?|ft\.?)\s+"#,
                                   with: "/", options: [.regularExpression, .caseInsensitive])
         var seen = Set<String>()
-        return separated.components(separatedBy: CharacterSet(charactersIn: "/;\u{0}"))
+        return separated.components(separatedBy: CharacterSet(charactersIn: "/,;\u{0}"))
             .map { $0.replacingOccurrences(of: "⁄", with: "/").trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
     }
