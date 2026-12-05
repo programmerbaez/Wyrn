@@ -9,13 +9,14 @@ import QuartzCore
 
 // MARK: - Modelo de canción
 
-enum SortKey { case title, artist, album, duration }
+enum SortKey { case title, artist, album, genre, duration }
 
 struct Track: Identifiable, Hashable {
     let url: URL
     var title: String
     var artist: String
     var album: String
+    var genre: String = ""
     var duration: Double
     var mtime: Double
     var loaded: Bool

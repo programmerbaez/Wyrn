@@ -94,6 +94,13 @@ private struct LibraryBrowserView: View {
                             downloadsEnabled: downloadPhotos, selected: selection == group) {
                 select(group)
             }
+        } else if kind == .genre {
+            LibraryBrowserCard(title: group.title, selected: selection == group, action: { select(group) }) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 30))
+                    .foregroundColor(.secondary)
+                    .frame(height: 48)
+            }
         } else {
             LibraryBrowserCard(title: group.title, selected: selection == group, action: { select(group) }) {
                 ArtworkView(url: urls.first, size: 126, large: true, corner: 9,

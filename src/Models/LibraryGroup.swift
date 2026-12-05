@@ -2,9 +2,15 @@ import Foundation
 
 struct LibraryGroup: Hashable {
     enum Kind {
-        case artist, album
+        case artist, album, genre
 
-        var title: String { self == .artist ? "Artistas" : "Álbumes" }
+        var title: String {
+            switch self {
+            case .artist: return "Artistas"
+            case .album: return "Álbumes"
+            case .genre: return "Géneros"
+            }
+        }
     }
 
     let kind: Kind
@@ -12,7 +18,12 @@ struct LibraryGroup: Hashable {
 
     init(kind: Kind, track: Track) {
         self.kind = kind
-        let value = kind == .artist ? track.artist : track.album
+        let value: String
+        switch kind {
+        case .artist: value = track.artist
+        case .album: value = track.album
+        case .genre: value = track.genre
+        }
         name = value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -27,7 +38,11 @@ struct LibraryGroup: Hashable {
 
     var title: String {
         if !name.isEmpty { return name }
-        return kind == .artist ? "Artista desconocido" : "Álbum desconocido"
+        switch kind {
+        case .artist: return "Artista desconocido"
+        case .album: return "Álbum desconocido"
+        case .genre: return "Sin género"
+        }
     }
 
     func matches(_ track: Track) -> Bool {

@@ -1,11 +1,11 @@
-# STRUCTURE — Wyrm 1.1.1
+# STRUCTURE — Wyrm 1.1.2
 
 > Inventario de los archivos incluidos en esta entrega, generado a partir del árbol real. Compatibilidad objetivo: macOS 12+; implementación nativa SwiftUI / AppKit / AVFoundation.
 
 ## 1. Árbol de directorios
 
 ```text
-MusicaLocal_1.1.1/
+MusicaLocal_1.1.2/
 ├── assets/
 │   ├── AppIcon.png                # Icono anterior
 │   └── dragonicon.png             # Fuente del icono de Wyrm
@@ -86,7 +86,7 @@ MusicaLocal_1.1.1/
 └── TERMINOS_Y_CONDICIONES.md
 ```
 
-Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V1.1.1.zip`** como salidas locales del build.
+Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V1.1.2.zip`** como salidas locales del build.
 
 ## 2. Responsabilidad de los módulos
 
@@ -94,7 +94,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 |---|---|
 | `src/Models/AccentModel.swift` | Selección cromática según carátula y respaldo del sistema |
 | `src/Models/ColumnLayout.swift` | Disposición de columnas en la biblioteca |
-| `src/Models/LibraryGroup.swift` | Identidad de los filtros de artista y álbum |
+| `src/Models/LibraryGroup.swift` | Identidad de los filtros de artista, álbum y género |
 | `src/Models/Lyrics.swift` | LRC tradicional y extendido, intervalos y búsqueda binaria por tiempo |
 | `src/Models/LyricsfileTiming.swift` | Lectura de bloques temporales compatibles de Lyricsfile 1.0 |
 | `src/Models/PlaybackModels.swift` | Estado de reproducción, reloj y modos |
@@ -129,7 +129,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Views/Components/AudioLevelVisualizer.swift` | Visualizador de amplitud con cinco estilos |
 | `src/Views/Components/PlaybackQueueView.swift` | Cola actual e interacción |
 | `src/Views/Main/ColumnHeader.swift` | Cabeceras de columnas |
-| `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas y álbumes con imágenes locales y fotos de artistas en línea |
+| `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas, álbumes y géneros, con imágenes para artistas y álbumes |
 | `src/Views/Main/ContentView.swift` | Vista de biblioteca y reproductor principal |
 | `src/Views/Main/HeaderBar.swift` | Cabecera principal |
 | `src/Views/Main/LyricsPlayerView.swift` | Vista de letras sincronizadas de hasta tres líneas, con lectura directa del motor y navegación independiente del resaltado |

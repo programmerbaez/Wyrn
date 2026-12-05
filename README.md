@@ -1,4 +1,4 @@
-# Wyrm · Versión 1.1.1
+# Wyrm · Versión 1.1.2
 
 **Reproductor nativo de música local para macOS**  
 **Desarrollo:** Andrés Báez · **Licencia:** MIT · **Distribución:** Gratuita · **Idioma:** Español
@@ -98,9 +98,9 @@ open release/app/Wyrm.app
 
 Wyrm conserva el identificador `com.local.musicalocal` y el directorio `~/Library/Application Support/MusicaLocal/` para reutilizar las preferencias y los datos existentes.
 
-El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.1.1.zip`. Cada compilación exitosa reemplaza ambas salidas.
+El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.1.2.zip`. Cada compilación exitosa reemplaza ambas salidas.
 
-Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.1.dmg` para instalación manual.
+Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.2.dmg` para instalación manual.
 
 ### Actualizaciones
 
@@ -114,7 +114,7 @@ Para completar la instalación:
 2. Cierra Wyrm y guarda una copia de la aplicación actual en otra carpeta. Copia la aplicación verificada a la ubicación donde estaba instalada la anterior.
 3. Abre la versión nueva. Si falla, ciérrala, retira el paquete nuevo y vuelve a copiar el respaldo a la ubicación anterior. Tus datos y preferencias siguen en `~/Library/Application Support/MusicaLocal/`.
 
-Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `v1.1.1`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V1.1.1.zip` como `Wyrm.V1.1.1.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
+Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `v1.1.2`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V1.1.2.zip` como `Wyrm.V1.1.2.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
 
 En macOS, ejecuta `bash tests/check-updates.sh` para comprobar la selección de publicaciones simuladas, las huellas y la preparación de paquetes sintéticos sin conexión a la red.
 
@@ -138,9 +138,11 @@ La configuración se edita posteriormente en **Wyrm → Configuración**. La car
 
 Pasa el cursor sobre la barra de progreso del reproductor principal o del mini ampliado para ver el tiempo al que saltarás al hacer clic.
 
-### Explorar por artista o álbum
+### Explorar por artista, álbum o género
 
-Haz clic en **Artista** o **Álbum** en la cabecera de la biblioteca. Se abre una ventana con tarjetas ordenadas de A a Z para la biblioteca o lista de reproducción activa. Los álbumes se agrupan por título aunque las canciones tengan artistas distintos. Selecciona una tarjeta para filtrar las canciones. Usa **Quitar filtro** para volver a la lista completa. Con clic secundario en una cabecera puedes seguir cambiando el orden de la lista.
+Haz clic en **Artista**, **Álbum** o **Género** en la cabecera de la biblioteca. Se abre una ventana con tarjetas ordenadas de A a Z para la biblioteca o lista de reproducción activa. Los álbumes se agrupan por título aunque las canciones tengan artistas distintos. Selecciona una tarjeta para filtrar las canciones. Usa **Quitar filtro** para volver a la lista completa. Con clic secundario en una cabecera puedes seguir cambiando el orden de la lista.
+
+La columna **Género** muestra la etiqueta guardada en cada archivo. Las pistas sin etiqueta aparecen en **Sin género**. La reproducción automática y el modo aleatorio siguen el filtro activo. La cola manual conserva la prioridad.
 
 Las tarjetas de álbum usan las portadas incrustadas en las canciones o las imágenes de su carpeta. Para la foto de un artista o banda, guarda `artist.jpg` o `band.jpg` en la carpeta del artista o del álbum dentro de la biblioteca. También se admiten `.jpeg` y `.png`. Si falta una foto local, **Fotos en línea** busca el nombre del artista en Wikidata y descarga una miniatura de Wikimedia Commons cuando encuentra una coincidencia con foto. Cada foto descargada enlaza a sus créditos. Puedes desactivar la búsqueda desde la ventana **Artistas**. Si falta la imagen, Wyrm muestra un icono.
 
@@ -319,4 +321,4 @@ Los registros se guardan en `logs/build-history.log` y `logs/build-AAAAMMDD-HHMM
 
 El software es **gratuito y de código abierto** y se distribuye según [LICENSE.md](LICENSE.md) (MIT). La documentación adicional está disponible en [Términos y condiciones](TERMINOS_Y_CONDICIONES.md) y [Privacidad](PRIVACIDAD.md); desde «Acerca de» también pueden consultarse dentro de la aplicación.
 
-**Autor:** Andrés Báez · **Versión pública:** 1.1.1 · **Idiomas:** español (estructura preparada para localizaciones futuras).
+**Autor:** Andrés Báez · **Versión pública:** 1.1.2 · **Idiomas:** español (estructura preparada para localizaciones futuras).

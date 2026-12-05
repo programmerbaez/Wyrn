@@ -13,12 +13,13 @@ struct CachedTrack: Codable {
     var title: String
     var artist: String
     var album: String
+    var genre: String?
     var duration: Double
     var mtime: Double
 }
 
 struct LibraryCache: Codable {
-    static let currentVersion = 2
+    static let currentVersion = 3
 
     var folderPath: String
     var entries: [String: CachedTrack]

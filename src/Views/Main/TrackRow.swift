@@ -53,6 +53,12 @@ struct TrackRow: View {
                 .truncationMode(.tail)
                 .frame(width: cols.album, alignment: .leading)
 
+            Text(track.genre.isEmpty ? "Sin género" : track.genre)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: cols.genre, alignment: .leading)
+
             Text(track.duration > 0 ? fmt(track.duration) : "—")
                 .monospacedDigit()
                 .foregroundColor(.secondary)

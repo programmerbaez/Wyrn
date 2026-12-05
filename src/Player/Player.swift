@@ -272,7 +272,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                         .contentModificationDate?.timeIntervalSince1970 ?? 0
                     if let c = cached[file.path], c.mtime == mtime {
                         initial.append(Track(url: file, title: c.title, artist: c.artist,
-                                             album: c.album, duration: c.duration,
+                                             album: c.album, genre: c.genre ?? "", duration: c.duration,
                                              mtime: mtime, loaded: true))
                     } else {
                         let parsed = FilenameParser.parse(file.deletingPathExtension().lastPathComponent)
@@ -401,6 +401,19 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         r.title = title
         r.artist = artist
         r.album = tag(.album, fallback: .commonKeyAlbumName)
+        if let genre = flacTags[.genre] {
+            r.genre = genre.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            let identifiers: [AVMetadataIdentifier] = [
+                .id3MetadataContentType, .iTunesMetadataUserGenre, .iTunesMetadataPredefinedGenre,
+                .quickTimeMetadataGenre, .quickTimeUserDataGenre
+            ]
+            let metadata = asset.metadata
+            r.genre = identifiers.lazy
+                .flatMap { AVMetadataItem.metadataItems(from: metadata, filteredByIdentifier: $0) }
+                .compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { !$0.isEmpty } ?? ""
+        }
         let d = asset.duration.seconds
         r.duration = d.isFinite ? d : 0
         r.loaded = true
@@ -537,7 +550,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private static func sameTrackContent(_ a: Track, _ b: Track) -> Bool {
         // Track.== compara solo la identidad. Las filas también dependen de sus metadatos.
         a.id == b.id && a.title == b.title && a.artist == b.artist && a.album == b.album
-            && a.duration == b.duration && a.mtime == b.mtime && a.loaded == b.loaded
+            && a.genre == b.genre && a.duration == b.duration && a.mtime == b.mtime && a.loaded == b.loaded
     }
 
     private func scheduleSearch() {
@@ -586,6 +599,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 case .title:  r = a.title.localizedCaseInsensitiveCompare(b.title)
                 case .artist: r = a.artist.localizedCaseInsensitiveCompare(b.artist)
                 case .album:  r = a.album.localizedCaseInsensitiveCompare(b.album)
+                case .genre:  r = a.genre.localizedCaseInsensitiveCompare(b.genre)
                 case .duration:
                     r = a.duration < b.duration ? .orderedAscending
                       : (a.duration > b.duration ? .orderedDescending : .orderedSame)
@@ -701,7 +715,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         var entries: [String: CachedTrack] = [:]
         for t in tracks where t.loaded {
             entries[t.url.path] = CachedTrack(title: t.title, artist: t.artist,
-                                              album: t.album, duration: t.duration, mtime: t.mtime)
+                                              album: t.album, genre: t.genre, duration: t.duration, mtime: t.mtime)
         }
         let c = LibraryCache(folderPath: folder.path, entries: entries,
                              version: LibraryCache.currentVersion)

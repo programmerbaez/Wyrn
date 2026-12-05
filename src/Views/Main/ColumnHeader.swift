@@ -20,6 +20,7 @@ struct ColumnHeader: View {
             sortButton("Título", .title).frame(width: cols.title, alignment: .leading)
             browserButton("Artista", .artist, sortKey: .artist).frame(width: cols.artist, alignment: .leading)
             browserButton("Álbum", .album, sortKey: .album).frame(width: cols.album, alignment: .leading)
+            browserButton("Género", .genre, sortKey: .genre).frame(width: cols.genre, alignment: .leading)
             sortButton("Duración", .duration).frame(width: 80, alignment: .trailing)
         }
         .font(.caption.weight(.semibold))
