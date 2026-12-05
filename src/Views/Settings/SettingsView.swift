@@ -337,7 +337,7 @@ struct SettingsView: View {
             Toggle(isOn: $cacheEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Guardar caché de la biblioteca").font(.headline)
-                    Text("Recuerda la carpeta elegida, los metadatos y las miniaturas de carátulas para abrir la biblioteca al instante.")
+                    Text("Recuerda la carpeta elegida, los metadatos, las carátulas y las fotos descargadas para abrir la biblioteca al instante.")
                         .font(.caption).foregroundColor(.secondary)
                 }
             }
@@ -378,7 +378,7 @@ struct SettingsView: View {
                 infoRow("Carpeta recordada", info.folder ?? "Ninguna", "folder.fill")
                 infoRow("Canciones en caché", "\(info.tracks)", "music.note.list")
                 infoRow("Metadatos (library.json)", info.librarySize, "doc.text")
-                infoRow("Miniaturas de carátulas", info.artworkSize, "photo.on.rectangle")
+                infoRow("Carátulas y fotos", info.artworkSize, "photo.on.rectangle")
             }
 
             Divider()

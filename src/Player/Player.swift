@@ -200,6 +200,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         folderName = ""
         missingFolder = nil
         cache = nil
+        ArtworkStore.shared.setLibraryTracks([])
         tracks = []
         history = []
         upcomingQueue = []
@@ -243,6 +244,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         shufflePlayed = []
         selectedID = nil
         ArtworkStore.shared.reset(clearDisk: false)
+        ArtworkStore.shared.setLibraryTracks([])
         tracks = []
         isScanning = true
         metaDone = 0
@@ -272,7 +274,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                         .contentModificationDate?.timeIntervalSince1970 ?? 0
                     if let c = cached[file.path], c.mtime == mtime {
                         initial.append(Track(url: file, title: c.title, artist: c.artist,
-                                             album: c.album, genre: c.genre ?? "", duration: c.duration,
+                                             album: c.album, genre: c.genre ?? "", albumArtist: c.albumArtist ?? "",
+                                             duration: c.duration,
                                              mtime: mtime, loaded: true))
                     } else {
                         let parsed = FilenameParser.parse(file.deletingPathExtension().lastPathComponent)
@@ -295,7 +298,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 self.tracks = initial
                 self.metaTotal = pendingCount
                 self.saveCache()
-                if pendingCount == 0 { self.isScanning = false }
+                if pendingCount == 0 {
+                    self.refreshAlbumArtwork()
+                    self.isScanning = false
+                }
             }
             if pendingCount == 0 { return }
 
@@ -340,6 +346,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                     self.apply(buffered)
                     self.metaDone = end
                     if finished {
+                        self.refreshAlbumArtwork()
                         self.isScanning = false
                         self.saveCache()
                     }
@@ -387,7 +394,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             return str(key)
         }
         var title = tag(.title, fallback: .commonKeyTitle)
-        var artist = tag(.artist, fallback: .commonKeyArtist)
+        let commonArtists = AVMetadataItem.metadataItems(from: md, withKey: AVMetadataKey.commonKeyArtist, keySpace: .common)
+            .compactMap(\.stringValue)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let flacArtist = flacTags[.artist]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var artist = flacArtist.isEmpty ? commonArtists.joined(separator: " / ") : flacArtist
         let parsed = FilenameParser.parse(t.url.deletingPathExtension().lastPathComponent)
 
         if title.isEmpty {
@@ -401,6 +413,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         r.title = title
         r.artist = artist
         r.album = tag(.album, fallback: .commonKeyAlbumName)
+        let metadata = asset.metadata
+        r.albumArtist = flacTags[.albumArtist]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            ?? Self.metadataText(in: metadata, identifiers: [.iTunesMetadataAlbumArtist, .id3MetadataBand])
         if let genre = flacTags[.genre] {
             r.genre = genre.trimmingCharacters(in: .whitespacesAndNewlines)
         } else {
@@ -408,16 +423,19 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 .id3MetadataContentType, .iTunesMetadataUserGenre, .iTunesMetadataPredefinedGenre,
                 .quickTimeMetadataGenre, .quickTimeUserDataGenre
             ]
-            let metadata = asset.metadata
-            r.genre = identifiers.lazy
-                .flatMap { AVMetadataItem.metadataItems(from: metadata, filteredByIdentifier: $0) }
-                .compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .first { !$0.isEmpty } ?? ""
+            r.genre = Self.metadataText(in: metadata, identifiers: identifiers)
         }
         let d = asset.duration.seconds
         r.duration = d.isFinite ? d : 0
         r.loaded = true
         return r
+    }
+
+    private static func metadataText(in items: [AVMetadataItem], identifiers: [AVMetadataIdentifier]) -> String {
+        identifiers.lazy
+            .flatMap { AVMetadataItem.metadataItems(from: items, filteredByIdentifier: $0) }
+            .compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
     }
 
     private func apply(_ updated: [Track]) {
@@ -449,9 +467,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         metadataWriteURL = url.resolvingSymlinksInPath()
     }
 
+    private func refreshAlbumArtwork() {
+        ArtworkStore.shared.setLibraryTracks(tracks)
+        if nowPlaying != nil { onTrackChange?(nowPlaying) }
+        bridge?.refreshArtwork()
+    }
+
     func finishMetadataReplacement(_ updated: Track?) {
         if let updated = updated {
             apply([updated])
+            refreshAlbumArtwork()
             upcomingQueue = upcomingQueue.map { $0.id == updated.id ? updated : $0 }
             shufflePlan = shufflePlan.map { $0.id == updated.id ? updated : $0 }
             saveCache()
@@ -550,7 +575,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private static func sameTrackContent(_ a: Track, _ b: Track) -> Bool {
         // Track.== compara solo la identidad. Las filas también dependen de sus metadatos.
         a.id == b.id && a.title == b.title && a.artist == b.artist && a.album == b.album
-            && a.genre == b.genre && a.duration == b.duration && a.mtime == b.mtime && a.loaded == b.loaded
+            && a.genre == b.genre && a.albumArtist == b.albumArtist && a.duration == b.duration && a.mtime == b.mtime && a.loaded == b.loaded
     }
 
     private func scheduleSearch() {
@@ -715,7 +740,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         var entries: [String: CachedTrack] = [:]
         for t in tracks where t.loaded {
             entries[t.url.path] = CachedTrack(title: t.title, artist: t.artist,
-                                              album: t.album, genre: t.genre, duration: t.duration, mtime: t.mtime)
+                                              album: t.album, genre: t.genre, albumArtist: t.albumArtist,
+                                              duration: t.duration, mtime: t.mtime)
         }
         let c = LibraryCache(folderPath: folder.path, entries: entries,
                              version: LibraryCache.currentVersion)

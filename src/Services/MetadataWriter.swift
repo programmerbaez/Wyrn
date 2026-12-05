@@ -77,7 +77,7 @@ private struct FLACMetadata {
         for _ in 0..<1024 {
             let header = try readExact(handle, count: 4)
             let size = Int(header[1]) << 16 | Int(header[2]) << 8 | Int(header[3])
-            if header[0] & 127 == 4 { return try Comments(data: readExact(handle, count: size)).values }
+            if header[0] & 127 == 4 { return try Comments(data: readExact(handle, count: size)).libraryValues }
             if header[0] & 128 != 0 { return [:] }
             try handle.seek(toOffset: try handle.offset() + UInt64(size))
         }
@@ -128,6 +128,16 @@ private struct FLACMetadata {
                       values[tag] == nil else { return }
                 values[tag] = String(data: entry.suffix(from: equals + 1), encoding: .utf8)
             }
+        }
+
+        var libraryValues: [MusicTag: String] {
+            var result = values
+            let artists = entries.compactMap { entry -> String? in
+                guard Self.key(entry) == MusicTag.artist.rawValue, let equals = entry.firstIndex(of: 61) else { return nil }
+                return String(data: entry.suffix(from: equals + 1), encoding: .utf8)
+            }
+            if artists.count > 1 { result[.artist] = artists.joined(separator: " / ") }
+            return result
         }
 
         mutating func update(_ changes: [MusicTag: String]) {

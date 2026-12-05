@@ -24,12 +24,15 @@ final class ArtworkStore {
         let url: URL
         let large: Bool
         let cacheKey: String
+        let album: AlbumArtworkStore.Album?
         let completion: (NSImage?) -> Void
     }
 
     private let thumbs = NSCache<NSString, NSImage>()
     private let larges = NSCache<NSString, NSImage>()
     private var missing = Set<String>()
+    private var albums: [String: AlbumArtworkStore.Album] = [:]
+    private var libraryRevision = 0
     private var revisions: [String: Int] = [:]
     private var pending: [String: [Request]] = [:]
     private var order: [String] = []
@@ -56,14 +59,35 @@ final class ArtworkStore {
         larges.removeAllObjects()
         lock.lock(); missing.removeAll(); lock.unlock()
         ArtworkStore.clearFolderCache()
-        if clearDisk { ArtworkDisk.clear() }
+        if clearDisk { ArtworkDisk.clearSongArtwork() }
+    }
+
+    func setLibraryTracks(_ tracks: [Track]) {
+        let index = AlbumArtworkStore.index(tracks)
+        lock.lock()
+        let changed = !index.isEmpty || !albums.isEmpty
+        albums = index
+        if changed {
+            libraryRevision += 1
+            thumbs.removeAllObjects()
+            larges.removeAllObjects()
+            missing.removeAll()
+        }
+        lock.unlock()
+        if changed {
+            NotificationCenter.default.post(name: Self.didInvalidateArtwork, object: nil)
+        }
+    }
+
+    private func cacheKey(for path: String) -> String {
+        "\(libraryRevision)|\(revisions[path, default: 0])|\(path)"
     }
 
     func invalidate(_ url: URL) {
         let path = url.path
         lock.lock()
         let revision = revisions[path, default: 0]
-        let previous = "\(revision)|\(path)"
+        let previous = cacheKey(for: path)
         thumbs.removeObject(forKey: previous as NSString)
         larges.removeObject(forKey: previous as NSString)
         missing.remove(previous)
@@ -78,7 +102,7 @@ final class ArtworkStore {
         let path = url.path
         let cache = large ? larges : thumbs
         lock.lock()
-        let cacheKey = "\(revisions[path, default: 0])|\(path)"
+        let cacheKey = cacheKey(for: path)
         if let hit = cache.object(forKey: cacheKey as NSString) {
             lock.unlock()
             completion(hit)
@@ -94,7 +118,7 @@ final class ArtworkStore {
         let tok = nextToken
         let k = ArtworkStore.key(cacheKey, large)
         pending[k, default: []].append(Request(id: tok, url: url, large: large, cacheKey: cacheKey,
-                                               completion: completion))
+                                               album: albums[path], completion: completion))
         order.removeAll { $0 == k }
         order.append(k)
         lock.unlock()
@@ -153,7 +177,7 @@ final class ArtworkStore {
     private func finish(key: String, first: Request, image: NSImage?, requests: [Request]) {
         lock.lock()
         let path = first.url.path
-        let current = first.cacheKey == "\(revisions[path, default: 0])|\(path)"
+        let current = first.cacheKey == cacheKey(for: path)
         if current {
             if let image = image {
                 (first.large ? larges : thumbs).setObject(image, forKey: first.cacheKey as NSString)
@@ -170,7 +194,7 @@ final class ArtworkStore {
         let all = requests + late
         DispatchQueue.main.async {
             self.lock.lock()
-            let current = first.cacheKey == "\(self.revisions[path, default: 0])|\(path)"
+            let current = first.cacheKey == self.cacheKey(for: path)
             self.lock.unlock()
             if current { for r in all { r.completion(image) } }
         }
@@ -184,6 +208,10 @@ final class ArtworkStore {
         let large = request.large
         let nsPath = request.cacheKey as NSString
         let diskOn = UserDefaults.standard.bool(forKey: "cacheEnabled")
+        if let album = request.album {
+            guard let art = album.image(persist: diskOn) else { return nil }
+            return large ? art : Self.resize(art, maxPixel: 120)
+        }
         let dkey = diskOn ? ArtworkDisk.key(for: url) : ""
 
         if !large {
@@ -222,12 +250,16 @@ final class ArtworkStore {
 
     // 1) Etiquetas incrustadas (ID3, iTunes)  2) FLAC  3) imagen en la carpeta
     static func rawArtwork(for url: URL) -> Data? {
+        embeddedArtwork(for: url) ?? folderImage(near: url)
+    }
+
+    static func embeddedArtwork(for url: URL) -> Data? {
         if url.pathExtension.lowercased() == "flac", let d = flacPicture(url) { return d }
 
         let asset = AVURLAsset(url: url)
         if let d = artData(in: asset.commonMetadata) { return d }
         if let d = artData(in: asset.metadata) { return d }
-        return folderImage(near: url)
+        return nil
     }
 
     private static func artData(in items: [AVMetadataItem]) -> Data? {
@@ -285,7 +317,7 @@ final class ArtworkStore {
         folderLock.lock(); foldersWithoutArt.removeAll(); folderLock.unlock()
     }
 
-    private static func folderImage(near url: URL) -> Data? {
+    static func folderImage(near url: URL) -> Data? {
         let dir = url.deletingLastPathComponent()
         let dkey = dir.path as NSString
 

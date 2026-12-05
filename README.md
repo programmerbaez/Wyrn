@@ -144,7 +144,11 @@ Haz clic en **Artista**, **Álbum** o **Género** en la cabecera de la bibliotec
 
 La columna **Género** muestra la etiqueta guardada en cada archivo. Las pistas sin etiqueta aparecen en **Sin género**. La reproducción automática y el modo aleatorio siguen el filtro activo. La cola manual conserva la prioridad.
 
-Las tarjetas de álbum usan las portadas incrustadas en las canciones o las imágenes de su carpeta. Para la foto de un artista o banda, guarda `artist.jpg` o `band.jpg` en la carpeta del artista o del álbum dentro de la biblioteca. También se admiten `.jpeg` y `.png`. Si falta una foto local, **Fotos en línea** busca el nombre del artista en Wikidata y descarga una miniatura de Wikimedia Commons cuando encuentra una coincidencia con foto. Cada foto descargada enlaza a sus créditos. Puedes desactivar la búsqueda desde la ventana **Artistas**. Si falta la imagen, Wyrm muestra un icono.
+Los créditos separados por barras, punto y coma o «feat.» / «ft.» aparecen en la tarjeta de cada artista. Por ejemplo, **Witchblades** aparece bajo **Lil Peep** y **Lil Tracy**. La fila conserva el crédito del archivo.
+
+Las pistas comparten una carátula por título y artista del álbum. Si falta ese artista, se agrupan las pistas del mismo álbum en una carpeta. Wyrm usa una portada incrustada de cualquiera de las pistas y luego busca una imagen de carpeta. La guarda en `~/Library/Application Support/MusicaLocal/AlbumArt/` cuando la caché está activada.
+
+Para una foto local de un artista, guarda `artist.jpg` o `band.jpg` junto a sus canciones sin colaboraciones. También se admiten `.jpeg` y `.png`. Si falta una foto local y **Fotos en línea** está activado, Wyrm usa Wikidata para identificar al artista, prioriza las páginas oficiales compatibles (por ejemplo, Columbia Records o RCA) y recurre al perfil público del artista en TIDAL o a Wikimedia Commons. Las fotos descargadas incluyen el enlace de origen y se guardan en `~/Library/Application Support/MusicaLocal/ArtistArt/` cuando la caché está activada. Las imágenes descargadas y las portadas compartidas se guardan con hasta 900 píxeles en su lado mayor.
 
 ### Letras sincronizadas
 

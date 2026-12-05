@@ -16,15 +16,26 @@ struct LibraryGroup: Hashable {
     let kind: Kind
     let name: String
 
-    init(kind: Kind, track: Track) {
-        self.kind = kind
-        let value: String
+    static func artistNames(in credit: String) -> [String] {
+        // El slash se usa como separador en ID3. AC/DC es un nombre artístico.
+        let separated = credit.replacingOccurrences(of: #"\b(AC)/(DC)\b"#, with: "$1⁄$2",
+                                                     options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"\s+\b(?:feat\.?|ft\.?)\s+"#,
+                                  with: "/", options: [.regularExpression, .caseInsensitive])
+        var seen = Set<String>()
+        return separated.components(separatedBy: CharacterSet(charactersIn: "/;\u{0}"))
+            .map { $0.replacingOccurrences(of: "⁄", with: "/").trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    static func groups(for track: Track, kind: Kind) -> [Self] {
         switch kind {
-        case .artist: value = track.artist
-        case .album: value = track.album
-        case .genre: value = track.genre
+        case .artist:
+            let names = artistNames(in: track.artist)
+            return (names.isEmpty ? [""] : names).map { Self(kind: kind, name: $0) }
+        case .album: return [Self(kind: kind, name: track.album.trimmingCharacters(in: .whitespacesAndNewlines))]
+        case .genre: return [Self(kind: kind, name: track.genre.trimmingCharacters(in: .whitespacesAndNewlines))]
         }
-        name = value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -46,6 +57,6 @@ struct LibraryGroup: Hashable {
     }
 
     func matches(_ track: Track) -> Bool {
-        self == LibraryGroup(kind: kind, track: track)
+        Self.groups(for: track, kind: kind).contains(self)
     }
 }

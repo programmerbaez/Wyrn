@@ -53,7 +53,12 @@ private struct LibraryBrowserView: View {
         self.folder = folder
         self.selection = selection
         self.select = select
-        let groups = Dictionary(grouping: tracks) { LibraryGroup(kind: kind, track: $0) }
+        var groups: [LibraryGroup: [Track]] = [:]
+        for track in tracks {
+            for group in LibraryGroup.groups(for: track, kind: kind) {
+                groups[group, default: []].append(track)
+            }
+        }
         entries = groups.map { Entry(id: $0.key, tracks: $0.value) }.sorted {
             $0.id.title.localizedStandardCompare($1.id.title) == .orderedAscending
         }
@@ -66,7 +71,7 @@ private struct LibraryBrowserView: View {
                 Spacer()
                 if kind == .artist {
                     Toggle("Fotos en línea", isOn: $downloadPhotos)
-                        .help("Busca el nombre del artista en Wikidata si falta una foto local")
+                        .help("Busca una foto en páginas oficiales y Wikimedia si falta una imagen local")
                 }
                 Button("Quitar filtro") { select(nil) }
                     .disabled(selection == nil)
@@ -90,7 +95,9 @@ private struct LibraryBrowserView: View {
         let group = entry.id
         let urls = entry.tracks.map(\.url)
         if kind == .artist {
-            ArtistPhotoView(group: group, trackURLs: urls, folder: folder,
+            // Una foto de carpeta de una colaboración no identifica a cada participante.
+            let soloURLs = entry.tracks.filter { LibraryGroup.groups(for: $0, kind: .artist).count == 1 }.map(\.url)
+            ArtistPhotoView(group: group, trackURLs: soloURLs, folder: folder,
                             downloadsEnabled: downloadPhotos, selected: selection == group) {
                 select(group)
             }
@@ -203,7 +210,7 @@ private struct ArtistPhotoView: View {
                 for name in ArtworkStore.artistPhotoNames {
                     let file = candidate.appendingPathComponent(name)
                     if let data = try? Data(contentsOf: file, options: .mappedIfSafe),
-                       let photo = ArtworkStore.decode(data, maxPixel: 300) {
+                       let photo = ArtworkStore.decode(data, maxPixel: 384) {
                         return photo
                     }
                 }

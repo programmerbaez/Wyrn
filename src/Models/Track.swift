@@ -17,6 +17,7 @@ struct Track: Identifiable, Hashable {
     var artist: String
     var album: String
     var genre: String = ""
+    var albumArtist: String = ""
     var duration: Double
     var mtime: Double
     var loaded: Bool

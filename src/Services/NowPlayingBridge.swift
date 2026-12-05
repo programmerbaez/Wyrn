@@ -78,6 +78,13 @@ final class NowPlayingBridge {
         }
     }
 
+    func refreshArtwork() {
+        artworkID = nil
+        artwork = nil
+        ArtworkStore.shared.cancel(artToken)
+        scheduleRefresh()
+    }
+
     private func refresh() {
         guard let p = player else { return }
         let center = MPNowPlayingInfoCenter.default()

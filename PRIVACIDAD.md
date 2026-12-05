@@ -23,7 +23,7 @@ Al aplicar cambios, se crea una copia de recuperación local junto al archivo mu
 
 ## Fotos de artistas
 
-Si **Fotos en línea** está activado en la ventana **Artistas**, Wyrm envía a Wikidata el nombre que figura en los metadatos de cada artista visible sin foto local. Si hay una foto asociada, solicita a Wikimedia Commons su miniatura y créditos. Estos servicios reciben la información normal de conexión, como la dirección IP. Wyrm no envía archivos musicales, rutas, títulos de canciones ni álbumes para esta función. Puedes desactivar las consultas desde **Artistas**. [Privacidad de Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy)
+Si **Fotos en línea** está activado en la ventana **Artistas**, Wyrm envía a Wikidata el nombre que figura en los metadatos de cada artista visible sin foto local. Puede solicitar una página oficial del artista o de su sello, o su perfil en TIDAL, y descargar su imagen pública. Si usa Wikimedia Commons, solicita la imagen y sus créditos. Estos servicios reciben la información normal de conexión, como la dirección IP. Si la caché está activada, Wyrm guarda la foto y su origen en `ArtistArt` dentro de Application Support. Wyrm no envía archivos musicales, rutas, títulos de canciones ni álbumes para esta función. Puedes desactivar las consultas desde **Artistas**. [Privacidad de Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy)
 
 ## Archivos musicales y derechos
 

@@ -24,6 +24,7 @@ MusicaLocal_1.1.2/
 │   ├── Player/
 │   │   └── Player.swift
 │   ├── Services/
+│   │   ├── AlbumArtworkStore.swift
 │   │   ├── ArtworkDisk.swift
 │   │   ├── ArtworkStore.swift
 │   │   ├── AudioEnhancementEngine.swift
@@ -100,9 +101,10 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Models/PlaybackModels.swift` | Estado de reproducción, reloj y modos |
 | `src/Models/Track.swift` | Representación de las pistas y sus metadatos |
 | `src/Player/Player.swift` | Reproducción, navegación, cola y coordinación de motores |
+| `src/Services/AlbumArtworkStore.swift` | Agrupación de pistas y carátula compartida por álbum en `AlbumArt` |
 | `src/Services/ArtworkDisk.swift` | Miniaturas y persistencia de carátulas |
 | `src/Services/ArtworkStore.swift` | Carga de carátulas en memoria |
-| `src/Services/ArtistPhotoStore.swift` | Búsqueda por nombre en Wikidata y miniaturas con créditos de Wikimedia Commons |
+| `src/Services/ArtistPhotoStore.swift` | Fotos de fuentes oficiales, TIDAL y Wikimedia, atribución y caché `ArtistArt` |
 | `src/Services/AudioEnhancementEngine.swift` | AVAudioEngine y perfiles experimentales de ecualización |
 | `src/Services/AudioAtomics/` | Publicación del nivel RMS y final de segmento con operaciones atómicas sin bloqueos |
 | `src/Services/FilenameParser.swift` | Extracción de datos desde nombres de archivos |

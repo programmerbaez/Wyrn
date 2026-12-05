@@ -40,8 +40,8 @@ struct ArtworkView: View {
         .onChange(of: url) { _ in load() }
         .onChange(of: fallbackURLs) { _ in load() }
         .onReceive(NotificationCenter.default.publisher(for: ArtworkStore.didInvalidateArtwork)) { event in
-            guard let path = event.object as? String else { return }
-            if path == url?.path || fallbackURLs.contains(where: { $0.path == path }) { load() }
+            let path = event.object as? String
+            if path == nil || path == url?.path || fallbackURLs.contains(where: { $0.path == path }) { load() }
         }
     }
 
