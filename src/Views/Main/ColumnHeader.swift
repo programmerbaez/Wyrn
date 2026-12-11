@@ -28,6 +28,9 @@ struct ColumnHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
+        // Fondo tenue neutro: ancla las etiquetas bajo el reproductor superior
+        // y las separa de las filas (sin tinte de acento).
+        .background(Color.primary.opacity(0.04))
     }
 
     private func browserButton(_ title: String, _ kind: LibraryGroup.Kind, sortKey: SortKey) -> some View {

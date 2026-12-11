@@ -48,15 +48,24 @@ struct PlayerBar: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Color.primary.opacity(0.035))
+        .padding(.vertical, 12)
+        // Al estar bajo la cabecera, la barra se separa con una superficie
+        // propia: base neutra más un lavado tenue del acento (decreciente).
+        // Legible con translucidez y con fondo sólido, en claro y oscuro.
+        .background(
+            ZStack {
+                Color.primary.opacity(0.05)
+                LinearGradient(colors: [accent.shown.color.opacity(0.10), accent.shown.color.opacity(0.02)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        )
     }
 
     private var nowPlayingInfo: some View {
         HStack(spacing: 12) {
-            ArtworkView(url: p.nowPlaying?.url, size: 54, large: true, corner: 8)
+            ArtworkView(url: p.nowPlaying?.url, size: 56, large: true, corner: 10)
                 .id(p.nowPlaying?.id)  // Reinicia el estado visual en cada cambio de pista.
-                .shadow(color: Color.black.opacity(0.25), radius: 4, x: 0, y: 2)
+                .shadow(color: Color.black.opacity(0.20), radius: 8, x: 0, y: 3)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(p.nowPlaying?.title ?? "Nada en reproducción")
@@ -92,6 +101,7 @@ struct PlayerBar: View {
             Button { p.togglePlay() } label: {
                 Image(systemName: p.isPlaying ? "pause.circle.fill" : "play.circle.fill")
                     .font(.system(size: 38))
+                    .foregroundColor(accent.shown.color)
             }
             Button { p.next() } label: {
                 Image(systemName: "forward.fill").font(.system(size: 18))

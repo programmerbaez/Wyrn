@@ -27,6 +27,8 @@ struct ContentView: View {
                 editPlaylist { try p.removeFromActivePlaylist(path: path) }
             }
             Divider()
+            PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics)
+            Divider()
 
             if showingLyrics, let track = p.nowPlaying {
                 LyricsPlayerView(track: track, clock: p.clock, accent: accent, isPlaying: p.isPlaying,
@@ -40,9 +42,6 @@ struct ContentView: View {
             } else {
                 libraryList
             }
-
-            Divider()
-            PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics)
         }
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
         .background(AccentBackground())
