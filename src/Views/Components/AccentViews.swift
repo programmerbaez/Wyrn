@@ -32,7 +32,7 @@ extension View {
 /// Superficie compartida por la ventana principal y ambos mini reproductores.
 /// El modo translúcido puede desactivarse sin alterar los controles ni el motor de audio.
 enum AppearancePalette {
-    static let bone = Color(red: 0.961, green: 0.949, blue: 0.925)  // #F5F2EC
+    static let bone = Color(red: 0.894, green: 0.882, blue: 0.859)  // #E4E1DB
     static let charcoal = Color(red: 0.19, green: 0.20, blue: 0.21) // #303336
     static let darkSurface = Color(red: 0.115, green: 0.12, blue: 0.13)
 }

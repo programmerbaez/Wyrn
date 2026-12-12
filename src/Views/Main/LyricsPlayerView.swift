@@ -210,6 +210,7 @@ private struct SyncedLyricsView: View {
     let fontSize: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     @AppStorage("lyricsFollow") private var follow = true
     @AppStorage("lyricsAnimate") private var animate = true
     @AppStorage("lyricsWords") private var showWords = true
@@ -225,6 +226,7 @@ private struct SyncedLyricsView: View {
     @State private var wordStep = 0
 
     private var centerLine: Int { browsedLine ?? currentLine ?? -1 }
+    private var canAnimate: Bool { animate && !reduceMotion }
 
     private var visibleLines: Range<Int> {
         max(0, centerLine - 1)..<min(lyrics.lines.count, centerLine + 2)
@@ -239,8 +241,10 @@ private struct SyncedLyricsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(visibleLines, id: \.self) { index in
                             lyricRow(at: index).equatable()
+                                .transition(.opacity)
                         }
                     }
+                    .animation(canAnimate ? .easeOut(duration: 0.18) : nil, value: centerLine)
                     .frame(maxWidth: 800)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
@@ -257,7 +261,9 @@ private struct SyncedLyricsView: View {
             if !follow { browsedLine = centerLine }
         }
         .onChange(of: offsets) { data in
-            steps = LyricsOffsets.steps(in: data, trackID: trackID)
+            let saved = LyricsOffsets.steps(in: data, trackID: trackID)
+            guard saved != steps else { return }
+            steps = saved
             updateHighlight()
         }
         .onChange(of: currentLine) { _ in
@@ -270,6 +276,7 @@ private struct SyncedLyricsView: View {
             if shown { updateHighlight() }
         }
         .onChange(of: showWords) { _ in updateHighlight() }
+        .onChange(of: canAnimate) { _ in updateHighlight() }
         .onChange(of: isPlaying) { _ in updateHighlight() }
         .onReceive(clock.$progress.removeDuplicates()) { _ in
             if visible { updateHighlight() }
@@ -337,6 +344,7 @@ private struct SyncedLyricsView: View {
     }
 
     private func changeOffset(_ value: Int) {
+        guard steps != value else { return }
         steps = value
         offsets = LyricsOffsets.updating(offsets, trackID: trackID, steps: value)
         updateHighlight()
@@ -346,9 +354,10 @@ private struct SyncedLyricsView: View {
         let line = lyrics.lines[index]
         let active = currentLine == index
         let target = min(max(0, line.time + Double(steps) / 4), max(0, clock.duration))
-        return LyricRow(line: line, active: active, past: index < (currentLine ?? 0),
+        return LyricRow(line: line, active: active,
+                        neighbor: contrast != .increased && centerLine >= 0 && index != centerLine,
                         showWords: active && showWords, currentWord: active ? currentWord : nil,
-                        wordStep: active ? wordStep : 0, animate: animate && !reduceMotion, target: target, accent: accent, useTextAccent: useTextAccent, seek: seek, fontSize: fontSize)
+                        wordStep: active ? wordStep : 0, target: target, accent: accent, useTextAccent: useTextAccent, seek: seek, fontSize: fontSize)
     }
 
     @discardableResult
@@ -358,10 +367,15 @@ private struct SyncedLyricsView: View {
         let line = index.map { lyrics.lines[$0] }
         let word = showWords ? line?.wordIndex(at: time) : nil
         var step = 0
+        var delay = 0.25
         if let line = line, let word = word {
             let segment = line.words[word]
-            if let end = segment.end, end > segment.start, !reduceMotion, animate {
+            if let end = segment.end, end > segment.start, canAnimate {
                 step = min(4, Int(max(0, min(1, (time - segment.start) / (end - segment.start))) * 4))
+                if step < 4 {
+                    let nextStep = segment.start + (end - segment.start) * Double(step + 1) / 4
+                    delay = min(delay, max(0.04, nextStep - time))
+                }
             } else {
                 step = 4
             }
@@ -371,7 +385,6 @@ private struct SyncedLyricsView: View {
         if wordStep != step { wordStep = step }
 
         let nextLine = (index ?? -1) + 1
-        var delay = 0.25
         if lyrics.lines.indices.contains(nextLine) {
             delay = min(delay, lyrics.lines[nextLine].time - time)
         }
@@ -379,9 +392,6 @@ private struct SyncedLyricsView: View {
             let nextWord = (word ?? -1) + 1
             if line.words.indices.contains(nextWord) {
                 delay = min(delay, line.words[nextWord].start - time)
-            }
-            if step < 4 && word != nil {
-                delay = min(delay, 0.04)
             }
         }
         return UInt64(max(0.015, delay) * 1_000_000_000)
@@ -392,11 +402,10 @@ private struct SyncedLyricsView: View {
 private struct LyricRow: View, Equatable {
     let line: Lyrics.Line
     let active: Bool
-    let past: Bool
+    let neighbor: Bool
     let showWords: Bool
     let currentWord: Int?
     let wordStep: Int
-    let animate: Bool
     let target: Double
     let accent: Color
     let useTextAccent: Bool
@@ -406,12 +415,13 @@ private struct LyricRow: View, Equatable {
     private var activeTextColor: Color { useTextAccent ? accent : .primary }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.active == rhs.active && lhs.past == rhs.past && lhs.showWords == rhs.showWords
-            && lhs.currentWord == rhs.currentWord && lhs.wordStep == rhs.wordStep && lhs.animate == rhs.animate && lhs.target == rhs.target
+        lhs.active == rhs.active && lhs.neighbor == rhs.neighbor && lhs.showWords == rhs.showWords
+            && lhs.currentWord == rhs.currentWord && lhs.wordStep == rhs.wordStep && lhs.target == rhs.target
             && lhs.fontSize == rhs.fontSize && lhs.accent == rhs.accent && lhs.useTextAccent == rhs.useTextAccent && lhs.line == rhs.line
     }
 
     var body: some View {
+        let softened = neighbor && !active
         Button { seek(target) } label: {
             Group {
                 if line.isInstrumental {
@@ -424,14 +434,14 @@ private struct LyricRow: View, Equatable {
             }
             .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .foregroundColor(active ? activeTextColor : .secondary)
-            .opacity(past ? 0.65 : 1)
+            .blur(radius: softened ? min(0.8, fontSize * 0.035) : 0)
+            .opacity(softened ? 0.85 : 1)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(RoundedRectangle(cornerRadius: 10).fill(accent).opacity(active ? 0.12 : 0))
-            .animation(animate ? .easeOut(duration: 0.2) : nil, value: active)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

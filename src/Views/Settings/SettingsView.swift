@@ -135,14 +135,14 @@ struct SettingsView: View {
                     }
                 }
             }
-            Text("“Sistema” sigue la apariencia clara u oscura de macOS.")
+            Text("«Sistema» sigue la apariencia de macOS.")
                 .font(.caption).foregroundColor(.secondary)
 
             Divider().padding(.vertical, 2)
 
-            Toggle("Habilitar fondo translúcido", isOn: $translucentBackground)
+            Toggle("Fondo translúcido", isOn: $translucentBackground)
                 .toggleStyle(.checkbox)
-            Text("Activado: material de vidrio. Desactivado: fondo sólido marfil en modo claro o gris carbón en modo oscuro. Se aplica también a los mini reproductores.")
+            Text("Desactívalo para usar un fondo sólido en la ventana principal y en ambos minirreproductores.")
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -172,7 +172,7 @@ struct SettingsView: View {
     private var accentDetail: some View {
         switch accent.mode {
         case .system:
-            Text("Usa el color de acento definido en Ajustes del Sistema.")
+                Text("Usa el color de acento de macOS.")
                 .font(.caption).foregroundColor(.secondary)
         case .artwork:
             HStack(spacing: 10) {
@@ -180,7 +180,7 @@ struct SettingsView: View {
                     .fill(accent.shown.color)
                     .frame(width: 22, height: 22)
                     .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
-                Text("Se adapta con una transición suave a la carátula de la canción en reproducción, tanto en tema claro como oscuro. Si no tiene carátula, usa el color del sistema.")
+                Text("El color se adapta a la carátula actual. Si no hay carátula, usa el acento de macOS.")
                     .font(.caption).foregroundColor(.secondary)
             }
         case .custom:
@@ -205,7 +205,7 @@ struct SettingsView: View {
     private var visualizerTab: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Visualización de audio").font(.headline)
-            Text("Selecciona el diseño del visualizador para el reproductor principal y ambos mini reproductores.")
+            Text("El estilo se aplica a los tres modos del reproductor.")
                 .font(.caption).foregroundColor(.secondary)
 
             Picker("Estilo", selection: $visualizerStyleRaw) {
@@ -235,7 +235,7 @@ struct SettingsView: View {
             .background(Color.primary.opacity(0.055))
             .cornerRadius(10)
 
-            Text("Las figuras reaccionan al nivel de la señal, no a bandas de frecuencia calculadas por FFT. No afectan el audio y conservan el color de acento de la carátula.")
+            Text("El visualizador muestra el nivel de audio, no las frecuencias. No modifica el sonido.")
                 .font(.caption).foregroundColor(.secondary)
             Spacer()
         }
@@ -249,7 +249,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 15) {
             Text("Procesamiento de audio (experimental)")
                 .font(.headline)
-            Text("Usa AVAudioEngine y un ecualizador nativo de cinco bandas. Se conserva el reproductor original como alternativa. No reconstruye información perdida ni cambia el archivo de música.")
+            Text("El ecualizador de cinco bandas ajusta el sonido sin modificar los archivos.")
                 .font(.caption).foregroundColor(.secondary)
 
             Toggle("Activar mejoras de sonido", isOn: $p.audioEnhancementEnabled)
@@ -262,7 +262,7 @@ struct SettingsView: View {
             }
             .disabled(!p.audioEnhancementEnabled)
 
-            Text("Para comparar, elige Original o desactiva las mejoras. El perfil de graves/voces incluye una reserva de ganancia para reducir la posibilidad de saturación, pero no es un limitador profesional.")
+            Text("«Original» no aplica ecualización. Los demás perfiles bajan la ganancia 4 dB para reducir el riesgo de saturación.")
                 .font(.caption).foregroundColor(.secondary)
 
             if let warning = p.audioEngineWarning {
@@ -273,7 +273,7 @@ struct SettingsView: View {
             }
 
             Divider()
-            Text("Recomendación: comienza con Equilibrado, compara durante varios minutos con Original y observa CPU y memoria en Monitor de Actividad. Si hay cortes o un comportamiento inesperado, desactiva el interruptor para volver al motor original.")
+            Text("Si oyes cortes, desactiva las mejoras para volver al motor de audio original.")
                 .font(.caption)
                 .foregroundColor(.secondary)
             Spacer()
@@ -287,7 +287,7 @@ struct SettingsView: View {
     private var shortcutsTab: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Atajos de teclado").font(.headline)
-            Text("Haz clic en un atajo y pulsa la combinación que quieras usar. Esc cancela. Funcionan con la ventana principal activa y no se disparan mientras escribes en el buscador.")
+            Text("Haz clic en un atajo y pulsa la nueva combinación. Esc cancela. Los atajos funcionan en la ventana principal y en el minirreproductor, excepto al escribir.")
                 .font(.caption).foregroundColor(.secondary)
 
             Divider()
@@ -313,7 +313,7 @@ struct SettingsView: View {
 
             Divider()
 
-            Text("Fijos: ↑ ↓ mueven la selección de la lista · ↩ reproduce la canción seleccionada · ⌘L muestra la canción actual.")
+            Text("En la biblioteca: ↑ ↓ cambian la selección · ↩ reproduce la selección · ⌘L muestra la canción actual.")
                 .font(.caption).foregroundColor(.secondary)
 
             Spacer()
@@ -337,7 +337,7 @@ struct SettingsView: View {
             Toggle(isOn: $cacheEnabled) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Guardar caché de la biblioteca").font(.headline)
-                    Text("Recuerda la carpeta elegida, los metadatos, las carátulas y las fotos descargadas para abrir la biblioteca al instante.")
+                    Text("Guarda metadatos e imágenes para cargar la biblioteca más rápido. Al desactivar esta opción, se borra la caché, no tu música.")
                         .font(.caption).foregroundColor(.secondary)
                 }
             }
@@ -367,7 +367,7 @@ struct SettingsView: View {
                     Label(p.folderURL == nil ? "Seleccionar carpeta…" : "Cambiar carpeta…",
                           systemImage: "folder.badge.plus")
                 }
-                Text("Al cambiar de carpeta se carga la nueva biblioteca. La caché es opcional.")
+            Text("Al cambiar de carpeta, la biblioteca muestra la música de la nueva ubicación.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -468,7 +468,7 @@ struct SettingsView: View {
                     Text(completion).font(.caption).foregroundColor(.secondary)
                 }
             } else {
-                Text("Busca letras de tu biblioteca en LRCLIB para verlas sin internet.")
+            Text("Descarga de LRCLIB las letras que faltan para consultarlas sin conexión.")
                     .font(.caption).foregroundColor(.secondary)
             }
         }
