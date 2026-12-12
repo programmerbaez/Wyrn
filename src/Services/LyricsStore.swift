@@ -75,9 +75,38 @@ actor LyricsStore {
         let key = SHA256.hash(data: Data(signature.utf8)).map { String(format: "%02x", $0) }.joined()
         let cached = directory.appendingPathComponent(key).appendingPathExtension("js")
         let miss = cached.deletingPathExtension().appendingPathExtension("miss")
+        // Clave canónica estable: solo título/artista/álbum normalizados. La clave
+        // legada incluye ruta y mtime, así que mover el archivo o editar los tags
+        // la invalida y forzaba una nueva descarga en línea. Esta segunda sonda
+        // rescata esas copias; al acertar en cualquiera de las dos se escribe
+        // también bajo la otra para estabilizar las siguientes lecturas.
+        let canonicalKey: String
+        if Self.cleaned(track.title).isEmpty || Self.cleaned(track.artist).isEmpty {
+            canonicalKey = key
+        } else {
+            let canonicalSignature = [Self.normalized(track.title), Self.normalized(track.artist), Self.normalized(track.album)]
+                .joined(separator: "\u{0}")
+            canonicalKey = SHA256.hash(data: Data(canonicalSignature.utf8)).map { String(format: "%02x", $0) }.joined()
+        }
+        let canonicalCached = directory.appendingPathComponent(canonicalKey).appendingPathExtension("js")
+        let canonicalMiss = canonicalCached.deletingPathExtension().appendingPathExtension("miss")
         let seconds = duration.isFinite && duration >= 1 ? duration : nil
-        if let result = try cachedResult(at: cached, required: requireOfflineCopy) { return result }
-        if !refresh && isRecentMiss(at: miss, duration: seconds) { return .unavailable }
+        if let result = try cachedResult(at: cached, required: requireOfflineCopy) {
+            migrateRecord(from: cached, to: canonicalCached)
+            return result
+        }
+        if !refresh && isRecentMiss(at: miss) { return .unavailable }
+        if let result = try cachedResult(at: canonicalCached, required: requireOfflineCopy) {
+            migrateRecord(from: canonicalCached, to: cached)
+            return result
+        }
+        if !refresh && isRecentMiss(at: canonicalMiss) { return .unavailable }
+
+        // Durante el escaneo inicial la pista aún lleva la identidad provisional
+        // del parser de nombres (sin álbum ni tags reales); descargar con ella
+        // creaba una copia huérfana que luego había que repetir. La caché ya se
+        // sondeó arriba: sin cargar los metadatos no se consulta la red.
+        if !track.loaded { return .unavailable }
 
         let title = Self.cleaned(track.title)
         let artist = Self.cleaned(track.artist)
@@ -92,8 +121,16 @@ actor LyricsStore {
         }
         try Task.checkCancellation()
         // La búsqueda anterior pudo completar esta pista mientras esperábamos.
-        if let result = try cachedResult(at: cached, required: requireOfflineCopy) { return result }
-        if !refresh && isRecentMiss(at: miss, duration: seconds) { return .unavailable }
+        if let result = try cachedResult(at: cached, required: requireOfflineCopy) {
+            migrateRecord(from: cached, to: canonicalCached)
+            return result
+        }
+        if !refresh && isRecentMiss(at: miss) { return .unavailable }
+        if let result = try cachedResult(at: canonicalCached, required: requireOfflineCopy) {
+            migrateRecord(from: canonicalCached, to: cached)
+            return result
+        }
+        if !refresh && isRecentMiss(at: canonicalMiss) { return .unavailable }
         requesting = true
         defer { requesting = false }
 
@@ -106,6 +143,7 @@ actor LyricsStore {
             guard let record = try? JSONDecoder().decode(Record.self, from: data) else { throw LookupError.service }
             if Self.matches(record, title: title, artist: artist, duration: seconds, allowVariant: false),
                let result = try saveIfAvailable(record, at: cached, required: requireOfflineCopy) {
+                try? persist(record, at: canonicalCached, required: false)
                 return result
             }
         }
@@ -121,10 +159,15 @@ actor LyricsStore {
                     < Self.rank($1, title: title, album: album, duration: seconds)
             }
             for record in matches {
-                if let result = try saveIfAvailable(record, at: cached, required: requireOfflineCopy) { return result }
+                if let result = try saveIfAvailable(record, at: cached, required: requireOfflineCopy) {
+                    try? persist(record, at: canonicalCached, required: false)
+                    return result
+                }
             }
         }
-        try persist(Miss(until: Date().addingTimeInterval(6 * 3600), duration: seconds), at: miss, required: false)
+        let missRecord = Miss(until: Date().addingTimeInterval(6 * 3600), duration: seconds)
+        try persist(missRecord, at: miss, required: false)
+        try persist(missRecord, at: canonicalMiss, required: false)
         return .unavailable
     }
 
@@ -210,12 +253,18 @@ actor LyricsStore {
         return now.addingTimeInterval(fallback)
     }
 
-    private func isRecentMiss(at url: URL, duration: Double?) -> Bool {
-        guard let miss: Miss = read(at: url), miss.until > Date() else { return false }
-        if let cachedDuration = miss.duration, let duration = duration {
-            return abs(cachedDuration - duration) <= 0.5
-        }
-        return miss.duration == nil && duration == nil
+    // La duración guardada venía de fuentes distintas según el camino (reloj del
+    // reproductor en la vista, metadatos en el sync); exigir que coincidiera
+    // dejaba la marca negativa inaplicable entre caminos y se reconsultaba
+    // cada vez. Basta con que no haya expirado.
+    private func isRecentMiss(at url: URL) -> Bool {
+        guard let miss: Miss = read(at: url) else { return false }
+        return miss.until > Date()
+    }
+
+    private func migrateRecord(from source: URL, to target: URL) {
+        guard source != target, let record: Record = read(at: source) else { return }
+        try? persist(record, at: target, required: false)
     }
 
     private func cachedResult(at url: URL, required: Bool) throws -> Result? {

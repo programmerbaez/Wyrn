@@ -59,6 +59,7 @@ struct SettingsView: View {
     @EnvironmentObject var accent: AccentModel
     @EnvironmentObject private var lyricsSync: LyricsSync
     @ObservedObject private var shortcuts = ShortcutManager.shared
+    @ObservedObject private var audioOutput = AudioOutputMonitor.shared
 
     @AppStorage("translucentBackground") private var translucentBackground = true
     @AppStorage("theme") private var themeRaw = AppTheme.system.rawValue
@@ -245,8 +246,20 @@ struct SettingsView: View {
 
     // MARK: Audio experimental
 
+    private var connectionInfo: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Dispositivo de salida").font(.headline)
+            infoRow("Salida de audio", audioOutput.output.detailLabel, audioOutput.output.icon)
+            Text("Para cambiar la salida, abre los ajustes de sonido de macOS.")
+                .font(.caption).foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+        }
+    }
+
     private var audioTab: some View {
         VStack(alignment: .leading, spacing: 15) {
+            connectionInfo
             Text("Procesamiento de audio (experimental)")
                 .font(.headline)
             Text("El ecualizador de cinco bandas ajusta el sonido sin modificar los archivos.")

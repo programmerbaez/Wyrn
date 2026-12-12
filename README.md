@@ -1,4 +1,4 @@
-# Wyrm · Versión 1.1.4
+# Wyrm · Versión 1.1.5
 
 **Reproductor nativo de música local para macOS**  
 **Desarrollo:** Andrés Báez · **Licencia:** MIT · **Distribución:** Gratuita · **Idioma:** Español
@@ -98,9 +98,9 @@ open release/app/Wyrm.app
 
 Wyrm conserva el identificador `com.local.musicalocal` y el directorio `~/Library/Application Support/MusicaLocal/` para reutilizar las preferencias y los datos existentes.
 
-El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.1.4.zip`. Cada compilación exitosa reemplaza ambas salidas.
+El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.1.5.zip`. Cada compilación exitosa reemplaza ambas salidas.
 
-Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.4.dmg` para instalación manual.
+Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.5.dmg` para instalación manual.
 
 ### Actualizaciones
 
@@ -114,7 +114,7 @@ Para completar la instalación:
 2. Cierra Wyrm y guarda una copia de la aplicación actual en otra carpeta. Copia la aplicación verificada a la ubicación donde estaba instalada la anterior.
 3. Abre la versión nueva. Si falla, ciérrala, retira el paquete nuevo y vuelve a copiar el respaldo a la ubicación anterior. Tus datos y preferencias siguen en `~/Library/Application Support/MusicaLocal/`.
 
-Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `v1.1.4`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V1.1.4.zip` como `Wyrm.V1.1.4.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
+Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `V1.1.5`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V1.1.5.zip` como `Wyrm.V1.1.5.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
 
 En macOS, ejecuta `bash tests/check-updates.sh` para comprobar la selección de publicaciones simuladas, las huellas y la preparación de paquetes sintéticos sin conexión a la red.
 
@@ -325,4 +325,4 @@ Los registros se guardan en `logs/build-history.log` y `logs/build-AAAAMMDD-HHMM
 
 El software es **gratuito y de código abierto** y se distribuye según [LICENSE.md](LICENSE.md) (MIT). La documentación adicional está disponible en [Términos y condiciones](TERMINOS_Y_CONDICIONES.md) y [Privacidad](PRIVACIDAD.md); desde «Acerca de» también pueden consultarse dentro de la aplicación.
 
-**Autor:** Andrés Báez · **Versión pública:** 1.1.4 · **Idiomas:** español (estructura preparada para localizaciones futuras).
+**Autor:** Andrés Báez · **Versión pública:** 1.1.5 · **Idiomas:** español (estructura preparada para localizaciones futuras).

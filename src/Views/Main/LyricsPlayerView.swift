@@ -96,7 +96,7 @@ struct LyricsPlayerView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .unavailable:
-                message("No se encontró la letra de esta canción.", retry: true)
+                message("No se encontró la letra de esta canción.", showSearchButton: true, searchAction: { attempt += 1 })
             case .missingMetadata:
                 message("Se necesita el título y el artista para buscar la letra en línea.")
             }
@@ -108,10 +108,22 @@ struct LyricsPlayerView: View {
         }
     }
 
-    private func message(_ text: String, retry: Bool = false) -> some View {
-        VStack(spacing: 12) {
+    @ViewBuilder
+    private func message(_ text: String, retry: Bool = false, showSearchButton: Bool = false, searchAction: @escaping () -> Void = {}) -> some View {
+        VStack(spacing: 16) {
             Text(text).foregroundColor(.secondary).multilineTextAlignment(.center)
-            if retry { Button("Volver a buscar") { attempt += 1 } }
+            if retry || showSearchButton {
+                HStack(spacing: 8) {
+                    if retry {
+                        Button("Volver a buscar") { attempt += 1 }
+                    }
+                    if showSearchButton {
+                        Button(action: searchAction) {
+                            Label("Buscar letras", systemImage: "magnifyingglass")
+                        }
+                    }
+                }
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -224,6 +236,8 @@ private struct SyncedLyricsView: View {
     @State private var currentLine: Int?
     @State private var currentWord: Int?
     @State private var wordStep = 0
+    @State private var offsetAmount: Double = 0 // En segundos
+    private let stepSize: Int = 1 // 0.25 s por paso = 4 pasos por segundo
 
     private var centerLine: Int { browsedLine ?? currentLine ?? -1 }
     private var canAnimate: Bool { animate && !reduceMotion }
@@ -257,6 +271,7 @@ private struct SyncedLyricsView: View {
         .background(LyricsVisibilityObserver(onVisibility: { visible = $0 }))
         .onAppear {
             steps = LyricsOffsets.steps(in: offsets, trackID: trackID)
+            offsetAmount = Double(steps) / 4
             updateHighlight()
             if !follow { browsedLine = centerLine }
         }
@@ -264,7 +279,12 @@ private struct SyncedLyricsView: View {
             let saved = LyricsOffsets.steps(in: data, trackID: trackID)
             guard saved != steps else { return }
             steps = saved
+            offsetAmount = Double(steps) / 4
             updateHighlight()
+        }
+        .onChange(of: offsetAmount) { newAmount in
+            // Convertir segundos a pasos (0.25 s por paso)
+            changeOffset(Int(newAmount * 4))
         }
         .onChange(of: currentLine) { _ in
             if follow && !suspendOnScroll { browsedLine = nil }
@@ -320,32 +340,70 @@ private struct SyncedLyricsView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 8) {
-            Button { changeOffset(steps - 1) } label: { Image(systemName: "minus") }
-                .disabled(steps <= -240)
-                .help("Adelantar la letra 0,25 s (mostrarla antes)")
-                .accessibilityLabel("Adelantar la letra")
-            Text((Double(steps) / 4).formatted(.number.sign(strategy: .always()).precision(.fractionLength(2))) + " s")
-                .font(.caption.monospacedDigit())
-                .accessibilityLabel("Desfase de la letra")
-            Button { changeOffset(steps + 1) } label: { Image(systemName: "plus") }
-                .disabled(steps >= 240)
-                .help("Atrasar la letra 0,25 s (mostrarla después)")
-                .accessibilityLabel("Atrasar la letra")
-            Button { changeOffset(0) } label: { Image(systemName: "arrow.counterclockwise") }
-                .disabled(steps == 0)
-                .help("Restablecer el desfase")
-                .accessibilityLabel("Restablecer el desfase")
-            Spacer(minLength: 2)
-            Text("− antes · + después").font(.caption).foregroundColor(.secondary)
+        VStack(spacing: 8) {
+            HStack {
+                Text("-4:00")
+                    .font(.caption.monospacedDigit())
+                    .accessibilityLabel("Desfase mínimo")
+                    .opacity(steps <= -240 ? 0.3 : 1)
+                Slider(value: $offsetAmount, in: -240...240, step: 0.25)
+                    .accessibilityLabel("Desfase de letras")
+                    .help("Arrastra para ajustar el desfase de las letras sincronizadas")
+                Text("+4:00")
+                    .font(.caption.monospacedDigit())
+                    .accessibilityLabel("Desfase máximo")
+                    .opacity(steps >= 240 ? 0.3 : 1)
+                Text("\(String(format: "%.1f", offsetAmount))s")
+                    .font(.caption.monospacedDigit())
+                    .accessibilityLabel("Desfase actual en segundos")
+                    .foregroundColor(accent)
+            }
+            .padding(.horizontal, 14)
+
+            HStack(spacing: 8) {
+                // Botones grandes (+/- 1 segundo)
+                Button { changeOffset(steps - 4) } label: { Image(systemName: "minus.circle.fill") }
+                    .disabled(steps <= -240)
+                    .help("Adelantar la letra 1s")
+                    .accessibilityLabel("Adelantar la letra 1 segundo")
+
+                Button { changeOffset(steps - 1) } label: { Image(systemName: "minus") }
+                    .disabled(steps <= -240)
+                    .help("Adelantar la letra 0,25 s")
+                    .accessibilityLabel("Adelantar la letra 0.25 segundos")
+
+                // Restablecer
+                Button { changeOffset(0) } label: { Image(systemName: "arrow.counterclockwise") }
+                    .disabled(steps == 0)
+                    .help("Restablecer el desfase")
+                    .accessibilityLabel("Restablecer el desfase")
+
+                // Botones de retroceso (+1 segundo y +0.25 segundo)
+                Button { changeOffset(steps + 1) } label: { Image(systemName: "plus") }
+                    .disabled(steps >= 240)
+                    .help("Atrasar la letra 0,25 s")
+                    .accessibilityLabel("Atrasar la letra 0.25 segundos")
+
+                Button { changeOffset(steps + 4) } label: { Image(systemName: "plus.circle.fill") }
+                    .disabled(steps >= 240)
+                    .help("Atrasar la letra 1s")
+                    .accessibilityLabel("Atrasar la letra 1 segundo")
+
+                // Pie de página informativo
+                VStack(spacing: 2) {
+                    Text("− antes · + después").font(.caption).foregroundColor(.secondary)
+                    Text("0.25s pasos").font(.caption2).foregroundColor(.secondary.opacity(0.7))
+                }
+            }
+            .padding(.horizontal, 14)
         }
-        .padding(.horizontal, 14)
         .padding(.vertical, 8)
     }
 
     private func changeOffset(_ value: Int) {
         guard steps != value else { return }
         steps = value
+        offsetAmount = Double(value) / 4
         offsets = LyricsOffsets.updating(offsets, trackID: trackID, steps: value)
         updateHighlight()
     }

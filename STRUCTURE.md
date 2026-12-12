@@ -1,11 +1,11 @@
-# STRUCTURE — Wyrm 1.1.4
+# STRUCTURE — Wyrm 1.1.5
 
 > Inventario de los archivos incluidos en esta entrega, generado a partir del árbol real. Compatibilidad objetivo: macOS 12+; implementación nativa SwiftUI / AppKit / AVFoundation.
 
 ## 1. Árbol de directorios
 
 ```text
-MusicaLocal_1.1.4/
+MusicaLocal_1.1.5/
 ├── assets/
 │   ├── AppIcon.png                # Icono anterior
 │   └── dragonicon.png             # Fuente del icono de Wyrm
@@ -87,7 +87,7 @@ MusicaLocal_1.1.4/
 └── TERMINOS_Y_CONDICIONES.md
 ```
 
-Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V1.1.4.zip`** como salidas locales del build.
+Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V1.1.5.zip`** como salidas locales del build.
 
 ## 2. Responsabilidad de los módulos
 

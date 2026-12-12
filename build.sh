@@ -9,7 +9,7 @@ RELEASE_DIR="$ROOT/release"
 OUTPUT_DIR="$RELEASE_DIR/app"
 OUTPUT_APP="$OUTPUT_DIR/$APP_NAME"
 ZIP_DIR="$RELEASE_DIR/zip"
-RELEASE_VERSION="1.1.4"
+RELEASE_VERSION="1.1.5"
 ZIP_NAME="Wyrm V$RELEASE_VERSION.zip"
 OUTPUT_ZIP="$ZIP_DIR/$ZIP_NAME"
 PUBLISH_LOCK=""
@@ -83,7 +83,7 @@ step 30 "Compilando y enlazando con swiftc (esta fase puede tardar)"
 log "Comando: swiftc -parse-as-library -O -target $TARGET -I src/Services/AudioAtomics -I src/Services/UpdateArchive <${#SOURCES[@]} archivos> -o <app temporal>"
 # El compilador no proporciona un porcentaje fiable: se conserva 30% hasta que termine.
 # tee replica todos los diagnósticos tanto en consola como en los dos registros.
-swiftc -parse-as-library -O -target "$TARGET" -I "$ROOT/src/Services/AudioAtomics" -I "$ROOT/src/Services/UpdateArchive" "${SOURCES[@]}" -o "$BIN" \
+swiftc -parse-as-library -O -target "$TARGET" -I "$ROOT/src/Services/AudioAtomics" -I "$ROOT/src/Services/UpdateArchive" -framework CoreAudio "${SOURCES[@]}" -o "$BIN" \
     2>&1 | tee -a "$LOG_FILE" "$HISTORY"
 step 85 "Compilación y enlace completados"
 
@@ -99,7 +99,7 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>8</string>
+  <key>CFBundleVersion</key><string>9</string>
   <key>CFBundleShortVersionString</key><string>$RELEASE_VERSION</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>CFBundleDevelopmentRegion</key><string>es</string>

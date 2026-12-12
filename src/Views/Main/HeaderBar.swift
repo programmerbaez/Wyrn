@@ -16,18 +16,15 @@ struct HeaderBar: View {
     let onCreatePlaylist: () -> Void
     let onRemoveUnavailableTrack: (String) -> Void
     @State private var showingPlaylists = false
+    @ObservedObject private var audioOutput = AudioOutputMonitor.shared
 
     var body: some View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
                 WindowControls()
                 UpdateMenuButton()
-            }
-
-            if p.folderURL != nil {
-                Label("\(p.folderName) · \(p.tracks.count) \(p.tracks.count == 1 ? "canción" : "canciones")",
-                      systemImage: "folder.fill")
-                    .foregroundColor(.secondary)
+                Text("Wyrm")
+                    .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
             }
 
@@ -73,6 +70,8 @@ struct HeaderBar: View {
 
             PlaybackQueueButton(player: p, accent: accent, size: 15)
 
+            outputIndicator
+
             Button { mini.show() } label: {
                 Image(systemName: "pip.enter").font(.system(size: 15))
             }
@@ -87,6 +86,21 @@ struct HeaderBar: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+
+    private var outputIndicator: some View {
+        HStack(spacing: 4) {
+            Image(systemName: audioOutput.output.icon)
+                .font(.system(size: 14))
+                .foregroundColor(.secondary)
+            Text(audioOutput.output.label)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: 130, alignment: .leading)
+        }
+        .help("Salida de audio: \(audioOutput.output.detailLabel)")
+        .accessibilityLabel("Salida de audio: \(audioOutput.output.detailLabel)")
     }
 
     private var playlistButton: some View {

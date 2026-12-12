@@ -247,7 +247,7 @@ actor OnlineMusicIdentification: MusicIdentifying {
         if start > now { try await Task.sleep(nanoseconds: start - now) }
         try Task.checkCancellation()
         var request = original
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.4"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.5"
         request.setValue("Wyrm/\(version) (macOS metadata editor; https://github.com/programmerbaez/MusicaLocal)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 18
         let config = URLSessionConfiguration.ephemeral
