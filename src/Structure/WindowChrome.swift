@@ -25,7 +25,6 @@ struct MainWindowChrome: NSViewRepresentable {
         window.collectionBehavior.insert(.fullScreenPrimary)
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        // El contenido SwiftUI proporciona la translucidez y el gradiente.
         // La ventana debe permitir que se vea el material bajo el contenido.
         window.isOpaque = false
         window.backgroundColor = .clear
@@ -41,7 +40,8 @@ struct WindowControls: View {
     var mini: MiniPlayerController? = nil
 
     private enum Kind: String { case close, minimize, zoom }
-    @State private var hovered: Kind?
+    @State private var hovered = false
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         HStack(spacing: mini == nil ? 8 : 5) {
@@ -53,6 +53,8 @@ struct WindowControls: View {
                    symbol: "arrow.up.left.and.arrow.down.right",
                    label: mini == nil ? "Entrar o salir de pantalla completa (Opción: ampliar o restaurar)" : "Alternar barra y tarjeta")
         }
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
         .padding(.trailing, mini == nil ? 6 : 0)
     }
 
@@ -81,7 +83,7 @@ struct WindowControls: View {
             Circle()
                 .fill(color)
                 .overlay {
-                    if hovered == kind {
+                    if hovered || differentiateWithoutColor {
                         Image(systemName: symbol)
                             .font(.system(size: 8, weight: .bold))
                             .foregroundColor(.black.opacity(0.58))
@@ -91,7 +93,6 @@ struct WindowControls: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .onHover { inside in hovered = inside ? kind : nil }
         .help(label)
         .accessibilityLabel(label)
     }

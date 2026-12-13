@@ -9,11 +9,11 @@ struct UpdateMenuButton: View {
             isPresented.toggle()
         } label: {
             Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15))
                 .foregroundColor(.primary)
-                .frame(width: 27, height: 25)
+                .frame(width: 28, height: 28)
                 .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.primary.opacity(isPresented ? 0.14 : 0.07)))
+                    .fill(Color.primary.opacity(isPresented ? 0.08 : 0)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -25,12 +25,14 @@ struct UpdateMenuButton: View {
     }
 
     private var updateMenu: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Actualizaciones").font(.headline)
-            if let version = updates.installedVersion {
-                Text("Versión actual \(version)").foregroundColor(.secondary)
-            } else {
-                Text("Versión actual desconocida").foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Actualizaciones de Wyrm").font(.headline)
+                if let version = updates.installedVersion {
+                    Text("Versión actual \(version)").foregroundColor(.secondary)
+                } else {
+                    Text("Versión actual desconocida").foregroundColor(.secondary)
+                }
             }
             Divider()
             updateStatus
@@ -39,8 +41,8 @@ struct UpdateMenuButton: View {
             }
             .disabled(updates.checking || updates.installing)
         }
-        .padding(14)
-        .frame(width: 290, alignment: .leading)
+        .padding(16)
+        .frame(width: 320, alignment: .leading)
     }
 
     @ViewBuilder

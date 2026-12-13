@@ -66,9 +66,9 @@ private struct LibraryBrowserView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(kind.title).font(.title2.weight(.semibold))
-                Spacer()
+            HStack(spacing: 8) {
+                Text(kind.title).font(.title2.weight(.bold)).lineLimit(1)
+                Spacer(minLength: 0)
                 if kind == .artist {
                     Toggle("Fotos en línea", isOn: $downloadPhotos)
                         .help("Busca una foto en páginas oficiales y Wikimedia si falta una imagen local")
@@ -76,16 +76,19 @@ private struct LibraryBrowserView: View {
                 Button("Quitar filtro") { select(nil) }
                     .disabled(selection == nil)
             }
-            .padding(18)
+            .controlSize(.small)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             Divider()
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16)], spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16, alignment: .top)], spacing: 16) {
                     ForEach(entries) { entry in
                         card(entry)
                     }
                 }
-                .padding(18)
+                .padding(20)
             }
+            .background(Color(nsColor: .textBackgroundColor))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -104,14 +107,20 @@ private struct LibraryBrowserView: View {
         } else if kind == .genre {
             LibraryBrowserCard(title: group.title, selected: selection == group, action: { select(group) }) {
                 Image(systemName: "music.note.list")
-                    .font(.system(size: 30))
+                    .font(.system(size: 24, weight: .medium))
                     .foregroundColor(.secondary)
-                    .frame(height: 48)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color(nsColor: .controlBackgroundColor)))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
+                    .padding(.horizontal, 8)
             }
         } else {
             LibraryBrowserCard(title: group.title, selected: selection == group, action: { select(group) }) {
-                ArtworkView(url: urls.first, size: 126, large: true, corner: 9,
+                ArtworkView(url: urls.first, size: 126, large: true, corner: 6,
                             fallbackURLs: Array(urls.dropFirst()))
+                    .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
             }
         }
     }
@@ -122,21 +131,27 @@ private struct LibraryBrowserCard<Picture: View>: View {
     let selected: Bool
     let action: () -> Void
     @ViewBuilder let picture: () -> Picture
+    @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 7) {
+            VStack(spacing: 8) {
                 picture().accessibilityHidden(true)
-                Text(title).font(.headline).lineLimit(2)
+                Text(title).font(.body.weight(.medium)).lineLimit(2)
+                    .padding(.horizontal, 8)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 12)
-                .fill(Color.primary.opacity(selected ? 0.12 : 0.045)))
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(selected ? Color.accentColor.opacity(0.12) : Color.primary.opacity(hovering ? 0.06 : 0)))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.accentColor.opacity(selected ? 1 : 0), lineWidth: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .help(title)
     }
 }
@@ -157,7 +172,7 @@ private struct ArtistPhotoView: View {
         VStack(spacing: 3) {
             LibraryBrowserCard(title: group.title, selected: selected, action: action) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9).fill(Color.primary.opacity(0.08))
+                    Circle().fill(Color.primary.opacity(0.06))
                     if let photo = localPhoto ?? (downloadsEnabled ? downloaded?.image : nil) {
                         Image(nsImage: photo).resizable().aspectRatio(contentMode: .fill)
                     } else {
@@ -167,7 +182,8 @@ private struct ArtistPhotoView: View {
                     }
                 }
                 .frame(width: 126, height: 126)
-                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
             }
             if downloadsEnabled, let downloaded = downloaded {
                 Link(downloaded.credit, destination: downloaded.source)

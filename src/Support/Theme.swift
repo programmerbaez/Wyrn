@@ -40,7 +40,7 @@ enum ThemeTransition {
         guard !overlays.isEmpty else { return }
 
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = 0.5
+            ctx.duration = 0.2
             ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             for v in overlays { v.animator().alphaValue = 0 }
         }, completionHandler: {
@@ -77,7 +77,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         if AppTheme.applied == self { return }
         let isFirst = AppTheme.applied == nil
         AppTheme.applied = self
-        if animated && !isFirst {
+        if animated && !isFirst && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             ThemeTransition.run { self.setAppearance() }
         } else {
             setAppearance()

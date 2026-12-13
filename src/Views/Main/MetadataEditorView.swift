@@ -33,14 +33,18 @@ struct MetadataEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Actualizar metadatos").font(.title2)
-            Text(track.title).font(.headline).lineLimit(1).help(track.title)
+            HStack(spacing: 12) {
+                ArtworkView(url: track.url, size: 44, corner: 6)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Actualizar metadatos").font(.title2.weight(.bold))
+                    Text(track.title).foregroundColor(.secondary).lineLimit(1).help(track.title)
+                }
+            }
             if !supportsWriting {
                 Text("La edición permanente no está disponible para este formato. Puedes identificar la grabación y consultar sus ediciones.")
                     .foregroundColor(.secondary)
             }
             identification
-            Divider()
             comparison
             if !status.isEmpty { Text(status).fixedSize(horizontal: false, vertical: true) }
             if let backup = backup {
@@ -48,9 +52,10 @@ struct MetadataEditorView: View {
                     NSWorkspace.shared.activateFileViewerSelecting([backup])
                 }
             }
+            Divider()
             footer
         }
-        .padding(22)
+        .padding(20)
         .frame(width: 760, height: 710)
         .background(AppearanceSurface())
         .interactiveDismissDisabled(writing)
@@ -74,9 +79,7 @@ struct MetadataEditorView: View {
 
     private var identification: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Al pulsar Identificar canción se envían una huella acústica y la duración a AcoustID. MusicBrainz y Cover Art Archive reciben los identificadores de las opciones elegidas.")
-                .font(.caption).foregroundColor(.secondary)
-            HStack {
+            HStack(spacing: 8) {
                 SecureField("Clave de usuario de AcoustID", text: $userKey)
                     .textFieldStyle(.roundedBorder)
                     .help("La clave se usa solo en esta ventana. AcoustID la exige desde enero de 2027.")
@@ -87,6 +90,9 @@ struct MetadataEditorView: View {
                 }
                 if busy { ProgressView().controlSize(.small) }
             }
+            Text("Al pulsar Identificar canción se envían una huella acústica y la duración a AcoustID. MusicBrainz y Cover Art Archive reciben los identificadores de las opciones elegidas.")
+                .font(.callout).foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if !matches.isEmpty {
                 Picker("Grabación", selection: Binding(get: { recordingID }, set: { selectRecording($0) })) {
                     Text("Seleccionar grabación…").tag(UUID?.none)
@@ -122,17 +128,18 @@ struct MetadataEditorView: View {
 
     private var comparison: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Información actual").font(.headline)
-                        ArtworkView(url: track.url, size: 100, large: true)
+                        ArtworkView(url: track.url, size: 100, large: true, corner: 6)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Información propuesta").font(.headline)
                         if let cover = cover, let image = NSImage(data: cover.data) {
                             Image(nsImage: image).resizable().scaledToFit().frame(width: 100, height: 100)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             Toggle("Incrustar portada frontal", isOn: $includeCover)
                         } else {
                             Text(coverStatus.isEmpty ? "Conservar portada actual" : coverStatus)
@@ -142,14 +149,15 @@ struct MetadataEditorView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ForEach(MusicTag.allCases) { tag in
+                    Divider()
                     HStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(tag.label).font(.caption).foregroundColor(.secondary)
+                            Text(tag.label).font(.caption.weight(.medium)).foregroundColor(.secondary)
                             Text(original[tag].flatMap { $0.isEmpty ? nil : $0 } ?? "—")
                                 .lineLimit(2).help(original[tag] ?? "")
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack {
+                        HStack(spacing: 8) {
                             Toggle(isOn: selection(for: tag)) { Text("Actualizar \(tag.label)") }
                                 .labelsHidden()
                             TextField(tag.label, text: Binding(
@@ -162,8 +170,12 @@ struct MetadataEditorView: View {
                     }
                 }
             }
-            .padding(.trailing, 10)
+            .padding(16)
         }
+        .background(Color(nsColor: .controlBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
         .disabled(writing || backup != nil)
     }
 
@@ -193,6 +205,7 @@ struct MetadataEditorView: View {
                 Button("Cancelar", role: .cancel) { dismiss() }
                     .disabled(writing)
                 Button("Aplicar cambios") { save() }
+                    .buttonStyle(.borderedProminent)
                     .disabled(!supportsWriting || !closedForPlayback || busy || revision == nil ||
                               player.isScanning || (changes.isEmpty && (!includeCover || cover == nil)))
             } else {

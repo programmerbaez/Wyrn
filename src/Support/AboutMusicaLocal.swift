@@ -19,6 +19,8 @@ enum AboutMusicaLocal {
             defer: false
         )
         window.title = "Acerca de Wyrm"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.minSize = size
         window.maxSize = size
@@ -38,62 +40,60 @@ private struct AboutMusicaLocalView: View {
     }
 
     var body: some View {
-        VStack(spacing: 9) {
+        VStack(spacing: 16) {
             Group {
                 if let icon = icon {
                     Image(nsImage: icon)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 76, height: 76)
+                        .frame(width: 96, height: 96)
                 } else {
                     Image(systemName: "music.note")
                         .font(.system(size: 46, weight: .medium))
-                        .frame(width: 76, height: 76)
+                        .frame(width: 96, height: 96)
                 }
             }
-            .padding(.top, 9)
+            .accessibilityHidden(true)
 
-            Text("Wyrm")
-                .font(.system(size: 24, weight: .bold))
-            Text(AppVersion.label)
-                .font(.system(size: 12))
-                .foregroundColor(.secondary)
-
-            Divider()
-                .padding(.horizontal, 36)
-                .padding(.vertical, 4)
-
-            Group {
-                Text("Desarrollado por Andrés Báez")
-                    .font(.system(size: 13, weight: .semibold))
-                Text("Reproductor de música local, gratuito y de código abierto.")
-                    .font(.system(size: 12))
+            VStack(spacing: 8) {
+                Text("Wyrm")
+                    .font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(AppVersion.label)
+                    .font(.body)
                     .foregroundColor(.secondary)
+                    .textSelection(.enabled)
+            }
+
+            VStack(spacing: 8) {
+                Text("Desarrollado por Andrés Báez")
+                    .font(.headline)
+                Text("Reproductor de música local, gratuito y de código abierto.")
+                    .font(.body)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 30)
                 Text("SwiftUI · AppKit · AVFoundation · macOS 12+")
-                    .font(.system(size: 11))
+                    .font(.caption)
                     .foregroundColor(.secondary)
             }
 
-            Divider().padding(.horizontal, 36).padding(.top, 5)
+            Divider()
 
-            Group {
-                HStack(spacing: 17) {
+            VStack(spacing: 12) {
+                HStack(spacing: 16) {
                     Button("Licencia MIT") { LegalDocuments.open("LICENSE") }
                     Button("Términos") { LegalDocuments.open("TERMINOS_Y_CONDICIONES") }
                     Button("Privacidad") { LegalDocuments.open("PRIVACIDAD") }
                 }
                 .buttonStyle(.link)
                 Text("© 2026 Andrés Báez")
-                    .font(.system(size: 11))
+                    .font(.caption)
                     .foregroundColor(.secondary)
-                    .padding(.bottom, 8)
             }
         }
-        .frame(width: 440, height: 380, alignment: .center)
-        .background(AppearanceSurface())
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 
@@ -258,79 +258,65 @@ private struct LegalDocumentsView: View {
         switch block.kind {
         case .heading1:
             richText(block.content)
-                .font(.system(size: 23, weight: .bold))
-                .foregroundColor(.primary)
-                .padding(.top, 5)
+                .font(.title.bold())
+                .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 8)
         case .heading2:
             richText(block.content)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.primary)
-                .padding(.top, 15)
-                .padding(.bottom, 3)
+                .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 12)
         case .heading3:
             richText(block.content)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.primary)
-                .padding(.top, 9)
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 8)
         case .paragraph:
             richText(block.content)
-                .font(.system(size: 13))
-                .foregroundColor(.primary)
-                .lineSpacing(5)
+                .font(.body)
+                .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         case .quotation:
-            HStack(alignment: .top, spacing: 13) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Color.accentColor.opacity(0.7))
-                    .frame(width: 3)
-                richText(block.content)
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.045))
-            .cornerRadius(8)
+            richText(block.content)
+                .font(.body)
+                .foregroundColor(.secondary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 12)
+                .overlay(alignment: .leading) {
+                    Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 2)
+                }
         case .bullet:
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("•").font(.system(size: 13, weight: .bold))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("•").foregroundColor(.secondary)
                 richText(block.content)
-                    .font(.system(size: 13))
-                    .lineSpacing(5)
+                    .font(.body)
+                    .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.leading, 9)
+            .padding(.leading, 8)
         case .separator:
-            Divider().padding(.vertical, 12)
+            Divider().padding(.vertical, 8)
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 11) {
-                Image(systemName: "doc.text")
-                    .font(.system(size: 19))
-                    .foregroundColor(.accentColor)
-                    .frame(width: 30, height: 30)
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Documentación legal")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.headline)
                     Text("Consulta las condiciones y políticas de Wyrm")
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
                 Spacer()
                 Text(AppVersion.label)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
             }
-            .padding(.horizontal, 28)
-            .padding(.top, 22)
-            .padding(.bottom, 17)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
 
             Picker("Documento", selection: $selection.selected) {
                 ForEach(LegalDocumentKind.allCases) { document in
@@ -339,33 +325,33 @@ private struct LegalDocumentsView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(.horizontal, 28)
-            .padding(.bottom, 20)
+            .frame(maxWidth: 420)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
 
             Divider()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 13) {
+                VStack(alignment: .leading, spacing: 12) {
                     if source != nil {
                         ForEach(blocks) { block in
                             blockView(block)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     } else {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             Image(systemName: "exclamationmark.triangle")
                             Text("No se encontró el documento en los recursos de la aplicación.")
                         }
                         .foregroundColor(.secondary)
                     }
                 }
-                .padding(.horizontal, 34)
-                .padding(.top, 29)
-                .padding(.bottom, 42)
-                .frame(maxWidth: 740, alignment: .leading)
+                .padding(20)
+                .frame(maxWidth: 660, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
             .id(selection.selected)
+            .background(Color(nsColor: .textBackgroundColor))
         }
         .frame(minWidth: 490, minHeight: 350)
         .background(AppearanceSurface())

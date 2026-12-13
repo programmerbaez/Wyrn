@@ -72,34 +72,38 @@ struct SettingsView: View {
     @AppStorage("lyricsScrollMetadata") private var lyricsScrollMetadata = false
     @AppStorage("lyricsActiveTextAccent") private var lyricsActiveTextAccent = true
     @AppStorage("lyricsOffsets") private var lyricsOffsets = Data()
+    @AppStorage("lyricsShowOffsetControls") private var lyricsShowOffsetControls = true
     @State private var info = CacheInfo.current()
 
     @State private var selectedTab: SettingsTab = .appearance
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 ForEach(SettingsTab.allCases) { tab in
                     Button { selectedTab = tab } label: {
                         VStack(spacing: 4) {
                             Image(systemName: tab.icon)
-                                .font(.system(size: 23, weight: .regular))
-                                .frame(height: 29)
-                            Text(tab.label).font(.system(size: 12, weight: selectedTab == tab ? .semibold : .regular))
+                                .font(.title2)
+                                .frame(height: 24)
+                                .accessibilityHidden(true)
+                            Text(tab.label).font(.system(size: 12, weight: selectedTab == tab ? .medium : .regular))
                         }
                         .foregroundColor(selectedTab == tab ? accent.shown.color : Color.secondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
                         // El acento identifica solo el icono y el nombre de la pestaña.
                         // No aplicar fondo tintado ni material traslúcido a la selección.
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
                     .help(tab.label)
                 }
             }
-            .padding(.horizontal, 25)
-            .padding(.top, 9)
-            .padding(.bottom, 7)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 4)
+            .background(Color(NSColor.windowBackgroundColor).opacity(0.65))
             Divider()
             Group {
                 switch selectedTab {
@@ -119,40 +123,40 @@ struct SettingsView: View {
         .background(AppearanceSurface())
         .onAppear { info = CacheInfo.current() }
         .onDisappear { shortcuts.endRecording() }
+        .onChange(of: selectedTab) { _ in shortcuts.endRecording() }
         .onChange(of: themeRaw) { new in
             (AppTheme(rawValue: new) ?? .system).apply(animated: true)
+        }
+    }
+
+    private func preference<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(title + ":")
+                .frame(width: 128, alignment: .trailing)
+                .padding(.top, 3)
+            VStack(alignment: .leading, spacing: 8, content: content)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     // MARK: Apariencia
 
     private var appearanceTab: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Tema").font(.headline)
-            HStack(spacing: 18) {
-                ForEach(AppTheme.allCases) { theme in
-                    ThemeCard(theme: theme, selected: themeRaw == theme.rawValue) {
-                        themeRaw = theme.rawValue
+        VStack(alignment: .leading, spacing: 20) {
+            preference("Apariencia") {
+                HStack(spacing: 20) {
+                    ForEach(AppTheme.allCases) { theme in
+                        ThemeCard(theme: theme, selected: themeRaw == theme.rawValue) {
+                            themeRaw = theme.rawValue
+                        }
                     }
                 }
+                Text("«Sistema» sigue la apariencia de macOS.")
+                    .font(.footnote).foregroundColor(.secondary)
             }
-            Text("«Sistema» sigue la apariencia de macOS.")
-                .font(.caption).foregroundColor(.secondary)
-
-            Divider().padding(.vertical, 2)
-
-            Toggle("Fondo translúcido", isOn: $translucentBackground)
-                .toggleStyle(.checkbox)
-            Text("Desactívalo para usar un fondo sólido en la ventana principal y en ambos minirreproductores.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Divider().padding(.vertical, 2)
-
-            Group {
-                Text("Color de acento").font(.headline)
-                Picker("", selection: $accent.mode) {
+            Divider()
+            preference("Color de acento") {
+                Picker("Color de acento", selection: $accent.mode) {
                     ForEach(AccentMode.allCases) { m in
                         Text(m.label).tag(m)
                     }
@@ -162,10 +166,16 @@ struct SettingsView: View {
 
                 accentDetail
             }
-
+            Divider()
+            preference("Fondo") {
+                Toggle("Usar un fondo translúcido", isOn: $translucentBackground)
+                    .toggleStyle(.checkbox)
+                Text("Se aplica a la ventana principal y a los dos minirreproductores.")
+                    .font(.footnote).foregroundColor(.secondary)
+            }
             Spacer()
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -176,10 +186,10 @@ struct SettingsView: View {
                 Text("Usa el color de acento de macOS.")
                 .font(.caption).foregroundColor(.secondary)
         case .artwork:
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Circle()
                     .fill(accent.shown.color)
-                    .frame(width: 22, height: 22)
+                    .frame(width: 16, height: 16)
                     .overlay(Circle().stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
                 Text("El color se adapta a la carátula actual. Si no hay carátula, usa el acento de macOS.")
                     .font(.caption).foregroundColor(.secondary)
@@ -204,84 +214,77 @@ struct SettingsView: View {
     // MARK: Visualizador (solo representación gráfica; no modifica el sonido)
 
     private var visualizerTab: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Visualización de audio").font(.headline)
-            Text("El estilo se aplica a los tres modos del reproductor.")
-                .font(.caption).foregroundColor(.secondary)
-
-            Picker("Estilo", selection: $visualizerStyleRaw) {
-                ForEach(VisualizerStyle.allCases) { option in
-                    Text(option.label).tag(option.rawValue)
+        VStack(alignment: .leading, spacing: 20) {
+            preference("Estilo") {
+                Picker("Estilo", selection: $visualizerStyleRaw) {
+                    ForEach(VisualizerStyle.allCases) { option in
+                        Text(option.label).tag(option.rawValue)
+                    }
                 }
+                .labelsHidden()
+                .frame(width: 240)
+                Text((VisualizerStyle(rawValue: visualizerStyleRaw) ?? .bars).description)
+                    .font(.footnote).foregroundColor(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text((VisualizerStyle(rawValue: visualizerStyleRaw) ?? .bars).description)
-                .font(.caption).foregroundColor(.secondary)
-
             Divider()
-            Text("Vista previa").font(.subheadline)
-            Group {
+            GroupBox("Vista previa") {
                 if visualizerStyleRaw == VisualizerStyle.off.rawValue {
                     Text("Visualizador desactivado")
                         .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 55)
+                        .frame(maxWidth: .infinity, minHeight: 120)
                 } else {
                     AudioLevelVisualizer(clock: p.clock, tint: accent.shown.color)
-                        .frame(height: 55)
-                        .padding(.horizontal, 16)
+                        .frame(height: 80)
+                        .padding(20)
                 }
             }
-            .padding(12)
-            .background(Color.primary.opacity(0.055))
-            .cornerRadius(10)
-
-            Text("El visualizador muestra el nivel de audio, no las frecuencias. No modifica el sonido.")
-                .font(.caption).foregroundColor(.secondary)
+            Text("El visualizador muestra el nivel de audio en los tres modos del reproductor. No analiza las frecuencias ni modifica el sonido.")
+                .font(.footnote).foregroundColor(.secondary)
             Spacer()
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Audio experimental
 
     private var connectionInfo: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Dispositivo de salida").font(.headline)
-            infoRow("Salida de audio", audioOutput.output.detailLabel, audioOutput.output.icon)
-            Text("Para cambiar la salida, abre los ajustes de sonido de macOS.")
-                .font(.caption).foregroundColor(.secondary)
+        preference("Salida de audio") {
+            Label(audioOutput.output.detailLabel, systemImage: audioOutput.output.icon)
+                .font(.headline)
+                .lineLimit(2)
+            Text("Para cambiar de dispositivo, abre las preferencias de sonido de macOS.")
+                .font(.footnote).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Divider()
         }
     }
 
     private var audioTab: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 16) {
             connectionInfo
-            Text("Procesamiento de audio (experimental)")
-                .font(.headline)
-            Text("El ecualizador de cinco bandas ajusta el sonido sin modificar los archivos.")
-                .font(.caption).foregroundColor(.secondary)
-
-            Toggle("Activar mejoras de sonido", isOn: $p.audioEnhancementEnabled)
-                .toggleStyle(.switch)
-
-            Picker("Perfil de sonido", selection: $p.audioProfile) {
-                ForEach(AudioProfile.allCases) { profile in
-                    Text(profile.label).tag(profile)
-                }
+            Divider()
+            preference("Ecualizador") {
+                Toggle("Activar mejoras de sonido (experimental)", isOn: $p.audioEnhancementEnabled)
+                    .toggleStyle(.checkbox)
+                Text("El ecualizador de cinco bandas ajusta el sonido sin modificar los archivos.")
+                    .font(.footnote).foregroundColor(.secondary)
             }
-            .disabled(!p.audioEnhancementEnabled)
-
-            Text("«Original» no aplica ecualización. Los demás perfiles bajan la ganancia 4 dB para reducir el riesgo de saturación.")
-                .font(.caption).foregroundColor(.secondary)
+            preference("Perfil de sonido") {
+                Picker("Perfil de sonido", selection: $p.audioProfile) {
+                    ForEach(AudioProfile.allCases) { profile in
+                        Text(profile.label).tag(profile)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 240)
+                .disabled(!p.audioEnhancementEnabled)
+                Text("«Original» no aplica ecualización. Los demás perfiles bajan la ganancia 4 dB para reducir el riesgo de saturación.")
+                    .font(.footnote).foregroundColor(.secondary)
+            }
 
             if let warning = p.audioEngineWarning {
-                Text(warning)
-                    .font(.caption)
-                    .foregroundColor(.orange)
+                Label(warning, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -291,7 +294,7 @@ struct SettingsView: View {
                 .foregroundColor(.secondary)
             Spacer()
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -303,28 +306,31 @@ struct SettingsView: View {
             Text("Haz clic en un atajo y pulsa la nueva combinación. Esc cancela. Los atajos funcionan en la ventana principal y en el minirreproductor, excepto al escribir.")
                 .font(.caption).foregroundColor(.secondary)
 
-            Divider()
-
-            ForEach(ShortcutAction.allCases) { action in
-                HStack(spacing: 10) {
-                    Label(action.label, systemImage: action.icon)
-                        .frame(width: 180, alignment: .leading)
-                    ShortcutField(mgr: shortcuts, action: action)
-                    Button { shortcuts.reset(action) } label: {
-                        Image(systemName: "arrow.counterclockwise")
+            GroupBox {
+                VStack(spacing: 8) {
+                    ForEach(ShortcutAction.allCases) { action in
+                        if action != ShortcutAction.allCases.first { Divider() }
+                        HStack(spacing: 12) {
+                            Label(action.label, systemImage: action.icon)
+                            Spacer()
+                            ShortcutField(mgr: shortcuts, action: action)
+                            Button { shortcuts.reset(action) } label: {
+                                Image(systemName: "arrow.counterclockwise").frame(width: 20, height: 20)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Restablecer \(action.label)")
+                            .help("Restablecer")
+                            Button { shortcuts.clear(action) } label: {
+                                Image(systemName: "xmark.circle").frame(width: 20, height: 20)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Quitar atajo de \(action.label)")
+                            .help("Quitar atajo")
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .help("Restablecer")
-                    Button { shortcuts.clear(action) } label: {
-                        Image(systemName: "xmark.circle.fill")
-                    }
-                    .buttonStyle(.plain)
-                    .help("Quitar atajo")
-                    Spacer()
                 }
+                .padding(8)
             }
-
-            Divider()
 
             Text("En la biblioteca: ↑ ↓ cambian la selección · ↩ reproduce la selección · ⌘L muestra la canción actual.")
                 .font(.caption).foregroundColor(.secondary)
@@ -338,7 +344,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(20)
     }
 
     // MARK: Caché
@@ -346,9 +352,30 @@ struct SettingsView: View {
     private var cacheTab: some View {
         // Evita la superficie opaca del NSScrollView de Monterey, que
         // oscurecía la cabecera de esta pestaña respecto de las demás.
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Image(systemName: "folder.fill").font(.title).foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Carpeta de música").font(.headline)
+                    Text(p.folderURL?.path ?? "Ninguna carpeta seleccionada")
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                        .help(p.folderURL?.path ?? "Ninguna carpeta seleccionada")
+                }
+                Spacer()
+                Button(p.folderURL == nil ? "Seleccionar carpeta…" : "Cambiar carpeta…") {
+                    p.chooseFolder()
+                    info = CacheInfo.current()
+                }
+                .fixedSize()
+                .help("La biblioteca mostrará la música de la nueva carpeta.")
+            }
+            Divider()
             Toggle(isOn: $cacheEnabled) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Guardar caché de la biblioteca").font(.headline)
                     Text("Guarda metadatos e imágenes para cargar la biblioteca más rápido. Al desactivar esta opción, se borra la caché, no tu música.")
                         .font(.caption).foregroundColor(.secondary)
@@ -362,42 +389,19 @@ struct SettingsView: View {
                 }
             }
 
-            Divider()
-
             VStack(alignment: .leading, spacing: 8) {
-                Text("Carpeta de música").font(.headline)
-                Text(p.folderURL?.path ?? "No hay ninguna carpeta seleccionada")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                Button {
-                    p.chooseFolder()
-                    // La selección se publica en Player; refrescar el resumen al volver del panel.
-                    info = CacheInfo.current()
-                } label: {
-                    Label(p.folderURL == nil ? "Seleccionar carpeta…" : "Cambiar carpeta…",
-                          systemImage: "folder.badge.plus")
-                }
-            Text("Al cambiar de carpeta, la biblioteca muestra la música de la nueva ubicación.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 10) {
                 infoRow("Carpeta recordada", info.folder ?? "Ninguna", "folder.fill")
                 infoRow("Canciones en caché", "\(info.tracks)", "music.note.list")
                 infoRow("Metadatos (library.json)", info.librarySize, "doc.text")
                 infoRow("Carátulas y fotos", info.artworkSize, "photo.on.rectangle")
             }
+            .font(.callout)
+            .padding(.vertical, 4)
 
             Divider()
             lyricsSyncSection
 
-            Spacer()
+            Spacer(minLength: 0)
 
             HStack {
                 Button {
@@ -427,31 +431,47 @@ struct SettingsView: View {
                 .disabled(!info.exists)
             }
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var lyricsTab: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Toggle("Seguir automáticamente la línea actual", isOn: $lyricsFollow)
-            Toggle("Animar el resaltado de la letra", isOn: $lyricsAnimate)
-            Toggle("Resaltar palabras con marcas de tiempo", isOn: $lyricsWords)
-            Toggle("Usar el color de acento en el texto activo", isOn: $lyricsActiveTextAccent)
-            Picker("Título y artista largos", selection: $lyricsScrollMetadata) {
-                Text("Puntos suspensivos (…)").tag(false)
-                Text("Desplazamiento automático").tag(true)
+        VStack(alignment: .leading, spacing: 16) {
+            preference("Seguimiento") {
+                Toggle("Seguir automáticamente la línea actual", isOn: $lyricsFollow)
+                Toggle("Pausar el seguimiento al desplazar la letra", isOn: $lyricsSuspendOnScroll)
             }
-            .pickerStyle(.menu)
-            Toggle("Suspender el seguimiento al navegar por la letra", isOn: $lyricsSuspendOnScroll)
-            if let track = p.nowPlaying {
-                Button("Restablecer el desfase de la canción actual") {
-                    lyricsOffsets = LyricsOffsets.updating(lyricsOffsets, trackID: track.id, steps: 0)
+            Divider()
+            preference("Resaltado") {
+                Toggle("Animar el resaltado de la letra", isOn: $lyricsAnimate)
+                Toggle("Resaltar palabras con marcas de tiempo", isOn: $lyricsWords)
+                Toggle("Usar el color de acento en el texto activo", isOn: $lyricsActiveTextAccent)
+            }
+            Divider()
+            preference("Título y artista") {
+                Picker("Título y artista largos", selection: $lyricsScrollMetadata) {
+                    Text("Puntos suspensivos (…)").tag(false)
+                    Text("Desplazamiento automático").tag(true)
                 }
-                .disabled(LyricsOffsets.steps(in: lyricsOffsets, trackID: track.id) == 0)
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 240)
+                Text("Se aplica cuando el texto no cabe en una línea.")
+                    .font(.footnote).foregroundColor(.secondary)
+            }
+            Divider()
+            preference("Desfase") {
+                Toggle("Mostrar controles de desfase en Letras", isOn: $lyricsShowOffsetControls)
+                if let track = p.nowPlaying {
+                    Button("Restablecer el desfase de la canción actual") {
+                        lyricsOffsets = LyricsOffsets.updating(lyricsOffsets, trackID: track.id, steps: 0)
+                    }
+                    .disabled(LyricsOffsets.steps(in: lyricsOffsets, trackID: track.id) == 0)
+                }
             }
             Spacer(minLength: 0)
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -481,7 +501,7 @@ struct SettingsView: View {
                     Text(completion).font(.caption).foregroundColor(.secondary)
                 }
             } else {
-            Text("Descarga de LRCLIB las letras que faltan para consultarlas sin conexión.")
+                Text("Descarga de LRCLIB las letras que faltan para consultarlas sin conexión.")
                     .font(.caption).foregroundColor(.secondary)
             }
         }
@@ -492,10 +512,11 @@ struct SettingsView: View {
             Label(label, systemImage: icon)
                 .foregroundColor(.secondary)
                 .frame(width: 210, alignment: .leading)
+            Spacer()
             Text(value)
                 .lineLimit(1)
                 .truncationMode(.middle)
-            Spacer()
+                .help(value)
         }
     }
 }
@@ -513,7 +534,9 @@ struct ShortcutField: View {
                 .frame(minWidth: 130)
         }
         .buttonStyle(.bordered)
-        .tint(recording ? Color.orange : nil)
+        .tint(recording ? Color.accentColor : nil)
+        .accessibilityLabel(action.label)
+        .accessibilityValue(recording ? "Pulsa las teclas…" : (mgr.map[action]?.display ?? "Sin asignar"))
     }
 }
 
@@ -522,27 +545,55 @@ struct ThemeCard: View {
     let selected: Bool
     let action: () -> Void
 
+    private var preview: some View {
+        ZStack {
+            LinearGradient(colors: [.indigo, .purple, .pink], startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 2) {
+                    ForEach([Color.red, .yellow, .green], id: \.self) { color in
+                        Circle().fill(color).frame(width: 4, height: 4)
+                    }
+                }
+                .padding(4)
+                Divider()
+                HStack(spacing: 0) {
+                    Color.primary.opacity(0.06).frame(width: 20)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Capsule().fill(Color.accentColor).frame(width: 24, height: 4)
+                        Capsule().fill(Color.secondary.opacity(0.4)).frame(width: 36, height: 3)
+                    }
+                    .padding(.leading, 8)
+                    Spacer()
+                }
+            }
+            .frame(width: 76, height: 44)
+            .background(Color(NSColor.windowBackgroundColor))
+            .cornerRadius(4)
+            .shadow(color: .black.opacity(0.24), radius: 3, y: 2)
+        }
+        .frame(width: 100, height: 66)
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.primary.opacity(0.06))
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(selected ? Color.accentColor : Color.primary.opacity(0.12),
-                                lineWidth: selected ? 2.5 : 1)
-                    Image(systemName: theme.icon)
-                        .font(.system(size: 26))
-                        .foregroundColor(selected ? .accentColor : .primary)
+                    preview.environment(\.colorScheme, theme == .dark ? .dark : .light)
+                    if theme == .system {
+                        preview.environment(\.colorScheme, .dark)
+                            .mask(Rectangle().offset(x: 50))
+                    }
                 }
-                .frame(width: 100, height: 66)
-
+                .cornerRadius(6)
+                .padding(3)
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 3))
+                .accessibilityHidden(true)
                 Text(theme.label)
                     .font(.callout)
-                    .foregroundColor(selected ? .accentColor : .primary)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

@@ -28,6 +28,7 @@ struct TrackRow: View {
                     Image(systemName: isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
                         .font(.system(size: 13))
                         .foregroundColor(.white)
+                        .accessibilityLabel(isPlaying ? "En reproducción" : "En pausa")
                 }
             }
             .frame(width: 34, height: 34)
@@ -42,7 +43,7 @@ struct TrackRow: View {
                 .frame(width: cols.title, alignment: .leading)
 
             Text(track.artist.isEmpty ? "Artista desconocido" : track.artist)
-                .foregroundColor(.secondary)
+                .foregroundColor(track.artist.isEmpty ? .secondary : .primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: cols.artist, alignment: .leading)
@@ -60,26 +61,31 @@ struct TrackRow: View {
                 .frame(width: cols.genre, alignment: .leading)
 
             Text(track.duration > 0 ? fmt(track.duration) : "—")
+                .font(.callout)
                 .monospacedDigit()
                 .foregroundColor(.secondary)
                 .frame(width: 80, alignment: .trailing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .background {
             if isCurrent {
                 CurrentTrackTint(accent: accent)
-            } else if isSelected {
-                Color.primary.opacity(0.09)
-            } else if index % 2 == 0 {
-                Color.primary.opacity(0.04)
+            }
+            if isSelected {
+                Color(nsColor: .selectedContentBackgroundColor).opacity(isCurrent ? 0.10 : 0.17)
+            } else if !isCurrent && index % 2 == 0 {
+                Color.primary.opacity(0.035)
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         .overlay(alignment: .leading) {
             if isCurrent { CurrentTrackLeadingLine(accent: accent) }
         }
+        .padding(.horizontal, 8)
         .contentShape(Rectangle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
 }
@@ -88,7 +94,7 @@ private struct CurrentTrackTint: View {
     @ObservedObject var accent: AccentModel
 
     var body: some View {
-        accent.shown.color.opacity(0.16)
+        accent.shown.color.opacity(0.13)
     }
 }
 
@@ -96,6 +102,6 @@ private struct CurrentTrackLeadingLine: View {
     @ObservedObject var accent: AccentModel
 
     var body: some View {
-        Rectangle().fill(accent.shown.color).frame(width: 3)
+        Capsule().fill(accent.shown.color).frame(width: 3, height: 26)
     }
 }

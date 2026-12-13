@@ -781,6 +781,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func clearQueue() { upcomingQueue.removeAll() }
 
+    func sortManualQueue(ascending: Bool) {
+        let order: ComparisonResult = ascending ? .orderedAscending : .orderedDescending
+        upcomingQueue.sort { $0.title.localizedStandardCompare($1.title) == order }
+    }
+
     /// Reproduce el elemento de la cola manual seleccionado y conserva los posteriores.
     func playQueued(at index: Int) {
         guard upcomingQueue.indices.contains(index) else { return }

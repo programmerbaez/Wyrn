@@ -25,16 +25,16 @@ struct ArtworkView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
-                Rectangle().fill(Color.primary.opacity(0.08))
+                Rectangle().fill(Color(nsColor: .quaternaryLabelColor))
                 Image(systemName: "music.note")
                     .font(.system(size: size * 0.4))
                     .foregroundColor(.secondary)
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: corner))
-        .overlay(RoundedRectangle(cornerRadius: corner)
-                    .stroke(Color.primary.opacity(0.10), lineWidth: 0.5))
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5))
         .onAppear { load() }
         .onDisappear { cancelLoad() }
         .onChange(of: url) { _ in load() }

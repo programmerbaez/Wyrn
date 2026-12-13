@@ -17,20 +17,37 @@ struct InitialSetupView: View {
     @State private var imported = false
     @ObservedObject private var shortcuts = ShortcutManager.shared
 
-    private let stages = ["Bienvenida", "Acuerdos", "Configuración existente", "Apariencia", "Atajos", "Audio", "Visualizador", "Biblioteca", "Finalizar"]
+    private let stages = [
+        ("Te damos la bienvenida a Wyrm", "music.note"),
+        ("Términos y condiciones", "doc.text"),
+        ("Configura Wyrm", "gearshape"),
+        ("Elige una apariencia", "circle.lefthalf.filled"),
+        ("Atajos de teclado", "command"),
+        ("Ajustes de audio", "speaker.wave.2"),
+        ("Visualizador", "waveform.path"),
+        ("Tu biblioteca de música", "folder"),
+        ("Todo listo", "checkmark.circle.fill")
+    ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack {
-                Image(systemName: "music.note.house.fill")
-                    .font(.system(size: 22)).foregroundColor(accent.shown.color)
-                Text("Wyrm").font(.title2)
-                Spacer()
-                Text("\(step + 1) / \(stages.count)")
-                    .foregroundColor(.secondary)
+        VStack(spacing: 0) {
+            Spacer(minLength: 20)
+            VStack(spacing: 12) {
+                if step == 0 {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable().scaledToFit().frame(width: 128, height: 128)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: stages[step].1)
+                        .font(.system(size: step == 8 ? 64 : 36, weight: .regular))
+                        .foregroundColor(accent.shown.color)
+                        .accessibilityHidden(true)
+                }
+                Text(stages[step].0)
+                    .font(.system(size: 24, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
             }
-            Divider()
-            Text(stages[step]).font(.title2).bold()
+            .padding(.bottom, 20)
             Group {
                 switch step {
                 case 0: welcome
@@ -44,12 +61,15 @@ struct InitialSetupView: View {
                 default: completion
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Spacer(minLength: 4)
+            .frame(width: 500)
+            Spacer(minLength: 20)
             Divider()
-            HStack {
-                if step > 0 { Button("Anterior") { step -= 1 } }
+            HStack(spacing: 8) {
+                Text("Paso \(step + 1) de \(stages.count)")
+                    .font(.callout).monospacedDigit()
+                    .foregroundColor(.secondary)
                 Spacer()
+                if step > 0 { Button("Atrás") { step -= 1 } }
                 Button(step == stages.count - 1 ? "Iniciar Wyrm" : "Continuar") {
                     if step == stages.count - 1 { finish() }
                     else { step += 1 }
@@ -57,26 +77,27 @@ struct InitialSetupView: View {
                 .disabled((step == 1 && !accepted) || (step == 2 && !importDecision))
                 .keyboardShortcut(.defaultAction)
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .background(Color(NSColor.windowBackgroundColor).opacity(0.65))
         }
-        .padding(25)
         .frame(width: 650, height: 510)
         .appAccent(accent)
         .background(AppearanceSurface())
         .interactiveDismissDisabled(true)
+        .onChange(of: step) { _ in shortcuts.endRecording() }
         .onDisappear { shortcuts.endRecording() }
     }
 
     private var welcome: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Image(systemName: "music.note.list")
-                .font(.system(size: 60)).foregroundColor(accent.shown.color)
-            Text("¡Hola! Te damos la bienvenida a Wyrm.")
+        VStack(spacing: 12) {
+            Text("Escucha la música de tu Mac sin crear una cuenta ni conectarte a internet.")
                 .font(.title3)
-            Text("Tu biblioteca musical, sin cuentas ni conexión obligatoria. Configuraremos las opciones básicas antes de comenzar.")
+            Text("Este asistente te ayudará a configurar el reproductor y a elegir tu carpeta de música. Puedes cambiar tus preferencias en Configuración.")
                 .foregroundColor(.secondary)
-            Text("Puedes modificar todas estas preferencias después en Configuración.")
-                .font(.caption).foregroundColor(.secondary)
         }
+        .frame(maxWidth: 420)
+        .multilineTextAlignment(.center)
     }
 
     private var agreements: some View {
@@ -88,48 +109,45 @@ struct InitialSetupView: View {
             Text("Se distribuye tal cual, sin garantías. Las mejoras de audio son opcionales y pueden desactivarse.")
                 .foregroundColor(.secondary)
             HStack(spacing: 12) {
-                Button("Leer términos") { openLegal("TERMINOS_Y_CONDICIONES") }
-                Button("Licencia MIT") { openLegal("LICENSE") }
-                Button("Privacidad") { openLegal("PRIVACIDAD") }
+                Button("Leer términos") { LegalDocuments.open("TERMINOS_Y_CONDICIONES") }
+                Button("Licencia MIT") { LegalDocuments.open("LICENSE") }
+                Button("Privacidad") { LegalDocuments.open("PRIVACIDAD") }
             }
+            Divider()
             Toggle("He leído y acepto los términos y condiciones para continuar", isOn: $accepted)
                 .toggleStyle(.checkbox)
         }
     }
 
-    private func openLegal(_ name: String) {
-        if let url = Bundle.main.url(forResource: name, withExtension: "md") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
     private var importSettings: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(spacing: 16) {
             if SettingsStore.load() != nil {
-                Text("Se encontró settings.json junto a la caché de la biblioteca. Puedes recuperar su apariencia, atajos, audio, visualizador y carpeta de música.")
-                Button("Importar configuración existente") { importExisting() }
-                Button("Crear configuración nueva desde cero") { resetNew() }
-                if importDecision { Text(imported ? "Configuración importada." : "Se aplicarán los valores nuevos.").foregroundColor(.secondary) }
+                Text("Wyrm encontró una configuración anterior. Puedes recuperar la apariencia, los atajos, el audio, el visualizador y la carpeta de música.")
+                Button("Importar configuración anterior") { importExisting() }
             } else {
-                Text("No se encontró un settings.json previo. Puedes continuar con una configuración nueva.")
+                Text("No se encontró una configuración anterior en este Mac. Crea una nueva para elegir tus preferencias.")
+            }
+            Button("Crear configuración nueva") { resetNew() }
+            if importDecision {
+                Label(imported ? "Configuración importada." : "Configuración nueva seleccionada.", systemImage: "checkmark.circle")
                     .foregroundColor(.secondary)
-                Button("Crear configuración nueva") { resetNew() }
-                if importDecision { Text("Configuración nueva seleccionada.").foregroundColor(.secondary) }
             }
         }
+        .multilineTextAlignment(.center)
     }
 
     private var appearance: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("Tema").font(.headline)
-            Picker("Apariencia", selection: $themeRaw) {
-                ForEach(AppTheme.allCases) { item in Text(item.label).tag(item.rawValue) }
+        VStack(spacing: 16) {
+            HStack(spacing: 20) {
+                ForEach(AppTheme.allCases) { item in
+                    ThemeCard(theme: item, selected: themeRaw == item.rawValue) {
+                        themeRaw = item.rawValue
+                    }
+                }
             }
-            .pickerStyle(.segmented)
-            Toggle("Habilitar fondo translúcido", isOn: $translucent)
+            Toggle("Usar un fondo translúcido", isOn: $translucent)
             Divider()
-            Text("Color de acento").font(.headline)
-            Picker("Color", selection: $accent.mode) {
+            Picker("Color de acento", selection: $accent.mode) {
                 ForEach(AccentMode.allCases) { m in Text(m.label).tag(m) }
             }
             .pickerStyle(.segmented)
@@ -143,67 +161,98 @@ struct InitialSetupView: View {
     }
 
     private var keyboard: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Text("Selecciona cada combinación para cambiarla. También puedes restaurar los atajos predeterminados.")
-                .font(.caption).foregroundColor(.secondary)
-            ForEach(ShortcutAction.allCases) { action in
-                HStack {
-                    Text(action.label).frame(width: 190, alignment: .leading)
-                    ShortcutField(mgr: shortcuts, action: action)
-                    Button("Restablecer") { shortcuts.reset(action) }
+        VStack(alignment: .trailing, spacing: 12) {
+            Text("Haz clic en un atajo y pulsa la nueva combinación. Pulsa Esc para cancelar.")
+                .font(.footnote).foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+            GroupBox {
+                VStack(spacing: 8) {
+                    ForEach(ShortcutAction.allCases) { action in
+                        HStack(spacing: 12) {
+                            Label(action.label, systemImage: action.icon)
+                            Spacer()
+                            ShortcutField(mgr: shortcuts, action: action)
+                            Button("Restablecer") { shortcuts.reset(action) }
+                        }
+                    }
                 }
+                .padding(8)
             }
             Button("Restablecer todos") { shortcuts.resetAll() }
         }
     }
 
     private var audio: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 16) {
+            Text("Wyrm usa el sonido original de forma predeterminada. Si quieres ajustar la ecualización, activa las mejoras y elige un perfil.")
+                .multilineTextAlignment(.center)
+            Divider()
             Toggle("Activar mejoras de audio (experimental)", isOn: $player.audioEnhancementEnabled)
             Picker("Perfil", selection: $player.audioProfile) {
                 ForEach(AudioProfile.allCases) { item in Text(item.label).tag(item) }
             }
+            .frame(width: 300)
             .disabled(!player.audioEnhancementEnabled)
-            Text("Desactivado, Wyrm utiliza el motor original. Si hay cortes o consumo excesivo, puedes desactivar el procesamiento en Configuración → Audio.")
-                .foregroundColor(.secondary)
+            Text("Si notas cortes o un consumo excesivo, desactiva las mejoras en Configuración → Audio.")
+                .font(.footnote).foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
         }
     }
 
     private var visualizer: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Picker("Visualizador", selection: $visualizerRaw) {
+        VStack(spacing: 16) {
+            Picker("Estilo", selection: $visualizerRaw) {
                 ForEach(VisualizerStyle.allCases) { item in Text(item.label).tag(item.rawValue) }
             }
+            .frame(width: 300)
             Text((VisualizerStyle(rawValue: visualizerRaw) ?? .bars).description)
                 .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
             if visualizerRaw != VisualizerStyle.off.rawValue {
-                AudioLevelVisualizer(clock: player.clock, tint: accent.shown.color)
-                    .frame(height: 85)
+                GroupBox {
+                    AudioLevelVisualizer(clock: player.clock, tint: accent.shown.color)
+                        .frame(height: 80)
+                        .padding(16)
+                }
             }
         }
     }
 
     private var library: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Selecciona una carpeta con tu biblioteca musical. Puedes omitirlo y elegirla después en Configuración → Caché.")
-            Text(player.folderURL?.path ?? "Ninguna carpeta seleccionada")
-                .font(.caption).foregroundColor(.secondary).lineLimit(3)
-            Button("Seleccionar carpeta de música…") { player.chooseFolder() }
-            Toggle("Guardar caché de biblioteca", isOn: $cacheEnabled)
-            Text("Los archivos library.json, settings.json y la carpeta Artworks se almacenan en el directorio de soporte de Wyrm.")
-                .font(.caption).foregroundColor(.secondary)
+        VStack(spacing: 16) {
+            Text("Elige la carpeta que contiene tu música. También puedes continuar sin seleccionarla y añadirla después en Configuración → Caché.")
+            GroupBox {
+                HStack(spacing: 12) {
+                    Text(player.folderURL?.path ?? "Ninguna carpeta seleccionada")
+                        .foregroundColor(.secondary).lineLimit(2).truncationMode(.middle)
+                        .multilineTextAlignment(.leading)
+                    Spacer()
+                    Button(player.folderURL == nil ? "Seleccionar carpeta…" : "Cambiar carpeta…") {
+                        player.chooseFolder()
+                    }
+                    .fixedSize()
+                }
+                .padding(8)
+            }
+            Toggle("Guardar caché de la biblioteca", isOn: $cacheEnabled)
+            Text("Wyrm guarda los metadatos y las carátulas en este Mac para cargar la biblioteca más rápido.")
+                .font(.footnote).foregroundColor(.secondary)
         }
+        .multilineTextAlignment(.center)
     }
 
     private var completion: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 46)).foregroundColor(accent.shown.color)
-            Text("Todo listo para escuchar música.").font(.title3)
-            Text("Tu selección se guardará en settings.json. Podrás volver a modificarla cuando quieras desde Ajustes.")
-            Text(player.folderURL?.path ?? "Puedes añadir una carpeta de música más adelante.")
-                .font(.caption).foregroundColor(.secondary)
+        VStack(spacing: 16) {
+            Text("Al iniciar Wyrm se guardarán tus preferencias. Puedes cambiarlas en cualquier momento desde Configuración.")
+            if let folder = player.folderURL {
+                Label(folder.path, systemImage: "folder")
+                    .foregroundColor(.secondary).lineLimit(2).truncationMode(.middle)
+            } else {
+                Text("Puedes añadir una carpeta de música en Configuración → Caché.")
+                    .foregroundColor(.secondary)
+            }
         }
+        .multilineTextAlignment(.center)
     }
 
     private func importExisting() {

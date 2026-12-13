@@ -16,33 +16,19 @@ struct HeaderBar: View {
     let onCreatePlaylist: () -> Void
     let onRemoveUnavailableTrack: (String) -> Void
     @State private var showingPlaylists = false
+    @FocusState private var searching: Bool
     @ObservedObject private var audioOutput = AudioOutputMonitor.shared
 
     var body: some View {
         HStack(spacing: 12) {
-            HStack(spacing: 12) {
-                WindowControls()
-                UpdateMenuButton()
-                Text("Wyrm")
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-            }
-
+            WindowControls()
             playlistButton
-
-            if p.isScanning && p.metaTotal > 0 {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text("Leyendo metadatos \(p.metaDone)/\(p.metaTotal)")
-                        .font(.caption).foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer()
-
+            Spacer(minLength: 0)
+            outputIndicator
+            Divider().frame(height: 20)
             Button { p.revealCurrent() } label: {
                 Image(systemName: "scope").font(.system(size: 15))
+                    .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
             .disabled(p.nowPlaying == nil)
@@ -52,6 +38,7 @@ struct HeaderBar: View {
                 Image(systemName: "magnifyingglass").foregroundColor(.secondary)
                 TextField("Buscar", text: $p.query)
                     .textFieldStyle(.plain)
+                    .focused($searching)
                     .onSubmit {
                         resignFocus()
                         p.selectFirstIfNeeded()
@@ -61,31 +48,32 @@ struct HeaderBar: View {
                         Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Borrar búsqueda")
                 }
             }
             .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.07)))
-            .frame(width: 210)
+            .frame(minWidth: 156, maxWidth: 232, minHeight: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.06)))
+            .overlay(RoundedRectangle(cornerRadius: 7)
+                .stroke(searching ? Color.accentColor : Color.primary.opacity(0.10),
+                        lineWidth: searching ? 2 : 0.5))
 
-            PlaybackQueueButton(player: p, accent: accent, size: 15)
-
-            outputIndicator
-
-            Button { mini.show() } label: {
-                Image(systemName: "pip.enter").font(.system(size: 15))
+            HStack(spacing: 4) {
+                UpdateMenuButton()
+                Button { mini.show() } label: {
+                    Image(systemName: "pip.enter").frame(width: 28, height: 28)
+                }
+                .help("Abrir mini reproductor (⌥⌘M)")
+                Button { openSettings() } label: {
+                    Image(systemName: "gearshape").frame(width: 28, height: 28)
+                }
+                .help("Ajustes")
             }
+            .font(.system(size: 15))
             .buttonStyle(.plain)
-            .help("Abrir mini reproductor (⌥⌘M)")
-
-            Button { openSettings() } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 15))
-            }
-            .buttonStyle(.plain)
-            .help("Ajustes")
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 
     private var outputIndicator: some View {
@@ -107,21 +95,34 @@ struct HeaderBar: View {
         Button {
             showingPlaylists.toggle()
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "music.note.list")
-                    .font(.system(size: 15, weight: .semibold))
-                Text(p.activePlaylist?.name ?? "Listas")
-                    .font(.system(size: 11, weight: .medium))
-                    .lineLimit(1)
-                    .frame(maxWidth: 110)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 6) {
+                    Text(p.activePlaylist?.name ?? "Biblioteca")
+                        .font(.system(size: 15, weight: .semibold))
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(.secondary)
+                }
+                Group {
+                    if p.isScanning && p.metaTotal > 0 {
+                        HStack(spacing: 4) {
+                            ProgressView().controlSize(.mini)
+                            Text("Leyendo metadatos \(p.metaDone)/\(p.metaTotal)")
+                        }
+                    } else {
+                        Text(p.visible.count == 1 ? "1 canción" : "\(p.visible.count) canciones")
+                    }
+                }
+                .font(.caption.monospacedDigit())
+                .foregroundColor(.secondary)
             }
+            .lineLimit(1)
+            .frame(maxWidth: 200, alignment: .leading)
             .foregroundColor(.primary)
-            .padding(.horizontal, 7)
-            .frame(height: 25)
+            .padding(.horizontal, 8)
+            .frame(height: 36)
             .background(RoundedRectangle(cornerRadius: 6)
-                .fill(Color.primary.opacity(showingPlaylists ? 0.14 : 0.07)))
+                .fill(Color.primary.opacity(showingPlaylists ? 0.08 : 0)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -135,7 +136,7 @@ struct HeaderBar: View {
     }
 
     private var playlistPopover: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Listas de reproducción").font(.headline)
                 Spacer()
@@ -174,7 +175,7 @@ struct HeaderBar: View {
                 .frame(maxHeight: 220)
             }
         }
-        .padding(12)
+        .padding(16)
         .frame(width: 325)
     }
 
@@ -184,10 +185,13 @@ struct HeaderBar: View {
             showingPlaylists = false
         } label: {
             HStack {
+                Image(systemName: id == nil ? "music.note.house" : "music.note.list")
+                    .foregroundColor(.secondary)
                 Text(title).lineLimit(1)
                 Spacer()
                 if p.activePlaylistID == id {
                     Image(systemName: "checkmark")
+                        .foregroundColor(.accentColor)
                 }
             }
             .padding(.vertical, 4)

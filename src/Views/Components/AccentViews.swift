@@ -32,21 +32,22 @@ extension View {
 /// Superficie compartida por la ventana principal y ambos mini reproductores.
 /// El modo translúcido puede desactivarse sin alterar los controles ni el motor de audio.
 enum AppearancePalette {
-    static let bone = Color(red: 0.894, green: 0.882, blue: 0.859)  // #E4E1DB
+    static let bone = Color(red: 0.965, green: 0.961, blue: 0.945)
     static let charcoal = Color(red: 0.19, green: 0.20, blue: 0.21) // #303336
-    static let darkSurface = Color(red: 0.115, green: 0.12, blue: 0.13)
+    static let darkSurface = Color(nsColor: .windowBackgroundColor)
 }
 
 struct AppearanceSurface: View {
     @AppStorage("translucentBackground") private var translucent = true
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Group {
-            if translucent {
+            if translucent && !reduceTransparency {
                 MainVisualEffect()
                     // Calienta el material en modo claro sin convertirlo en blanco puro.
-                    .overlay(scheme == .light ? AppearancePalette.bone.opacity(0.48) : Color.clear)
+                    .overlay(scheme == .light ? AppearancePalette.bone.opacity(0.24) : Color.clear)
             } else {
                 (scheme == .light ? AppearancePalette.bone : AppearancePalette.darkSurface)
             }
@@ -59,9 +60,9 @@ struct AppearanceSurface: View {
 struct MainVisualEffect: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = .hudWindow
+        view.material = .underWindowBackground
         view.blendingMode = .behindWindow
-        view.state = .active
+        view.state = .followsWindowActiveState
         return view
     }
 

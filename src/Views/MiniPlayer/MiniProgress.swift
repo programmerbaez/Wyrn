@@ -35,7 +35,7 @@ struct MiniProgress: View {
                     Spacer()
                     Text("−" + fmt(max(0, clock.duration - (dragging ? dragValue : clock.progress))))
                 }
-                .font(.system(size: 10, design: .monospaced))
+                .font(.caption.monospacedDigit())
                 .foregroundColor(.secondary)
             }
         }

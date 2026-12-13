@@ -1,4 +1,4 @@
-# Wyrm · Versión 1.1.5
+# Wyrm · Versión 2.0.0
 
 **Reproductor nativo de música local para macOS**  
 **Desarrollo:** Andrés Báez · **Licencia:** MIT · **Distribución:** Gratuita · **Idioma:** Español
@@ -31,7 +31,7 @@ Wyrm reproduce una biblioteca de archivos locales con una interfaz SwiftUI y com
 | Letras | Vista de reproducción con carátula, letra y seguimiento por línea o palabra en el reproductor principal |
 | Listas de reproducción | Creación con nombre, edición de canciones y reproducción desde la lista seleccionada |
 | Interfaz | Reproductor principal, mini compacto y mini ampliado, con transiciones que respetan «Reducir movimiento» de macOS |
-| Apariencia | Tema del sistema, claro marfil y oscuro; fondo translúcido opcional |
+| Apariencia | Tema del sistema, claro marfil y oscuro; fondo translúcido opcional. Wyrm respeta «Reducir transparencia» en los fondos y «Reducir movimiento» al cambiar de tema. |
 | Acento | Color de carátula, escala de grises y color del sistema cuando no hay imagen |
 | Audio | Motor original y `AVAudioEngine` experimental con perfiles de ecualización |
 | Visualizador | Barras, curva, segmentos, puntos, montaña o desactivado; **amplitud, no FFT** |
@@ -98,9 +98,9 @@ open release/app/Wyrm.app
 
 Wyrm conserva el identificador `com.local.musicalocal` y el directorio `~/Library/Application Support/MusicaLocal/` para reutilizar las preferencias y los datos existentes.
 
-El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V1.1.5.zip`. Cada compilación exitosa reemplaza ambas salidas.
+El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V2.0.0.zip`. Cada compilación exitosa reemplaza ambas salidas.
 
-Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-1.1.5.dmg` para instalación manual.
+Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-2.0.0.dmg` para instalación manual.
 
 ### Actualizaciones
 
@@ -114,7 +114,7 @@ Para completar la instalación:
 2. Cierra Wyrm y guarda una copia de la aplicación actual en otra carpeta. Copia la aplicación verificada a la ubicación donde estaba instalada la anterior.
 3. Abre la versión nueva. Si falla, ciérrala, retira el paquete nuevo y vuelve a copiar el respaldo a la ubicación anterior. Tus datos y preferencias siguen en `~/Library/Application Support/MusicaLocal/`.
 
-Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `V1.1.5`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V1.1.5.zip` como `Wyrm.V1.1.5.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
+Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `V2.0.0`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V2.0.0.zip` como `Wyrm.V2.0.0.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
 
 En macOS, ejecuta `bash tests/check-updates.sh` para comprobar la selección de publicaciones simuladas, las huellas y la preparación de paquetes sintéticos sin conexión a la red.
 
@@ -136,13 +136,15 @@ flowchart TD
 
 La configuración se edita posteriormente en **Wyrm → Configuración**. La carpeta se administra en **Configuración → Caché**.
 
-Pasa el cursor sobre la barra de progreso del reproductor principal o del mini ampliado para ver el tiempo al que saltarás al hacer clic.
+En la ventana principal, la barra de reproducción agrupa los controles de transporte a la izquierda, la canción y el progreso en el centro, y el volumen, **Letras** y **Cola** a la derecha. Pasa el cursor sobre la barra de progreso del reproductor principal o del mini ampliado para ver el tiempo al que saltarás al hacer clic.
 
 ### Explorar por artista, álbum o género
 
 Haz clic en **Artista**, **Álbum** o **Género** en la cabecera de la biblioteca. Se abre una ventana con tarjetas ordenadas de A a Z para la biblioteca o lista de reproducción activa. Los álbumes se agrupan por título aunque las canciones tengan artistas distintos. Selecciona una tarjeta para filtrar las canciones. Usa **Quitar filtro** para volver a la lista completa. Con clic secundario en una cabecera puedes seguir cambiando el orden de la lista.
 
 La columna **Género** muestra la etiqueta guardada en cada archivo. Las pistas sin etiqueta aparecen en **Sin género**. La reproducción automática y el modo aleatorio siguen el filtro activo. La cola manual conserva la prioridad.
+
+En la biblioteca o en **Cola**, haz clic secundario en una canción y elige **Reproducir a continuación**. Si ya está en la sección manual, usa esa fila para moverla al principio sin duplicarla. **Añadidas manualmente → Ordenar** ordena por título de A a Z o de Z a A. Las flechas permiten mover canciones individuales. Estas acciones conservan el orden aleatorio de las demás pistas.
 
 Los créditos separados por barras, comas, punto y coma o «feat.» / «ft.» aparecen en la tarjeta de cada artista. Por ejemplo, **Witchblades** aparece bajo **Lil Peep** y **Lil Tracy**. La fila conserva el crédito del archivo.
 
@@ -158,7 +160,9 @@ El botón verde de la ventana principal activa o desactiva la pantalla completa.
 
 La app usa marcas por palabra o segmento cuando están presentes en un LRC extendido o en los bloques Lyricsfile compatibles que entrega LRCLIB. Con marcas LRC tradicionales el resaltado es por línea. Las letras sin marcas se muestran como texto. La nota musical señala el comienzo instrumental, las líneas instrumentales explícitas y los intervalos con final de línea explícito.
 
-Usa **−** para mostrar la letra antes o **+** para mostrarla después, en pasos de **0,25 s**. El botón de restablecer devuelve el desfase a cero. El ajuste se guarda por canción en `settings.json` y conserva el archivo fuente. En **Configuración → Letras** puedes cambiar el seguimiento, las animaciones, el resaltado por palabra y la suspensión al desplazar manualmente. También puedes mostrar títulos y artistas largos con puntos suspensivos o desplazamiento automático, y desactivar el acento del texto activo. «Reducir movimiento» desactiva las animaciones y muestra los metadatos largos con puntos suspensivos.
+Usa **−** para mostrar la letra antes o **+** para mostrarla después, en pasos de **0,25 s**. El botón de restablecer devuelve el desfase a cero. El ajuste se guarda por canción en `settings.json` y conserva el archivo fuente. Para ocultar los controles sin cambiar el desfase guardado, desactiva **Configuración → Letras → Mostrar controles de desfase en Letras**.
+
+En **Configuración → Letras** puedes cambiar el seguimiento, las animaciones, el resaltado por palabra y la suspensión al desplazar manualmente. También puedes mostrar títulos y artistas largos con puntos suspensivos o desplazamiento automático, y desactivar el acento del texto activo. «Reducir movimiento» desactiva las animaciones y muestra los metadatos largos con puntos suspensivos.
 
 Wyrm busca primero un archivo `.lrc` junto a la pista, luego una copia descargada. Si necesita buscar en línea, envía a [LRCLIB](https://lrclib.net/docs) el título, el artista y, cuando están disponibles, el álbum y la duración. La búsqueda alternativa comprueba artista y duración antes de aceptar otras versiones. Las búsquedas sin resultados se conservan durante seis horas. **Volver a buscar** permite consultar de nuevo.
 
@@ -325,4 +329,4 @@ Los registros se guardan en `logs/build-history.log` y `logs/build-AAAAMMDD-HHMM
 
 El software es **gratuito y de código abierto** y se distribuye según [LICENSE.md](LICENSE.md) (MIT). La documentación adicional está disponible en [Términos y condiciones](TERMINOS_Y_CONDICIONES.md) y [Privacidad](PRIVACIDAD.md); desde «Acerca de» también pueden consultarse dentro de la aplicación.
 
-**Autor:** Andrés Báez · **Versión pública:** 1.1.5 · **Idiomas:** español (estructura preparada para localizaciones futuras).
+**Autor:** Andrés Báez · **Versión pública:** 2.0.0 · **Idiomas:** español (estructura preparada para localizaciones futuras).

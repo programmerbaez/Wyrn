@@ -23,22 +23,28 @@ struct ColumnHeader: View {
             browserButton("Género", .genre, sortKey: .genre).frame(width: cols.genre, alignment: .leading)
             sortButton("Duración", .duration).frame(width: 80, alignment: .trailing)
         }
-        .font(.caption.weight(.semibold))
+        .font(.callout.weight(.medium))
         .foregroundColor(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-        // Fondo tenue neutro: ancla las etiquetas bajo el reproductor superior
-        // y las separa de las filas (sin tinte de acento).
-        .background(Color.primary.opacity(0.04))
+        .background(Color.primary.opacity(0.025))
     }
 
     private func browserButton(_ title: String, _ kind: LibraryGroup.Kind, sortKey: SortKey) -> some View {
         Button { openBrowser(kind) } label: {
-            Label(title, systemImage: "square.grid.2x2")
-                .labelStyle(.titleAndIcon)
+            HStack(spacing: 4) {
+                Text(title)
+                if p.sortKey == sortKey {
+                    sortIndicator
+                } else {
+                    Image(systemName: "square.grid.2x2").font(.system(size: 10))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .foregroundColor(p.sortKey == sortKey ? .primary : .secondary)
         .help("Explorar \(kind.title.lowercased()) de A a Z")
         .contextMenu {
             Button("Cambiar orden de la lista") { p.toggleSort(sortKey) }
@@ -49,13 +55,20 @@ struct ColumnHeader: View {
         Button { p.toggleSort(key) } label: {
             HStack(spacing: 4) {
                 Text(title)
-                if p.sortKey == key {
-                    Image(systemName: p.ascending ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
-                }
+                if p.sortKey == key { sortIndicator }
             }
+            .frame(maxWidth: .infinity, minHeight: 30, alignment: key == .duration ? .trailing : .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .foregroundColor(p.sortKey == key ? .primary : .secondary)
+        .help("Ordenar por \(title.lowercased())")
+    }
+
+    private var sortIndicator: some View {
+        Image(systemName: p.ascending ? "chevron.up" : "chevron.down")
+            .font(.system(size: 9, weight: .semibold))
+            .accessibilityLabel(p.ascending ? "Orden ascendente" : "Orden descendente")
     }
 }
 

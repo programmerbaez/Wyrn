@@ -95,9 +95,12 @@ private struct LyricsChecks {
         expect(settings.lyricsScrollMetadata == nil && settings.lyricsActiveTextAccent == nil,
                "Preferencias de presentación ausentes en una configuración anterior")
         var updated = settings
+        expect(settings.lyricsShowOffsetControls == nil, "Configuración anterior sin visibilidad del desfase")
+        updated.lyricsShowOffsetControls = false
         updated.lyricsScrollMetadata = true
         updated.lyricsActiveTextAccent = false
         let roundTrip = try JSONDecoder().decode(MusicSettings.self, from: JSONEncoder().encode(updated))
+        expect(roundTrip.lyricsShowOffsetControls == false, "Controles de desfase ocultos tras importar")
         expect(roundTrip.lyricsScrollMetadata == true && roundTrip.lyricsActiveTextAccent == false,
                "Preferencias de presentación conservadas al exportar e importar")
         let one = LyricsOffsets.updating(Data(), trackID: "A", steps: -2)

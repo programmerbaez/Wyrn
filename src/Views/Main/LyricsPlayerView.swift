@@ -22,14 +22,18 @@ struct LyricsPlayerView: View {
         Group {
             if compact {
                 VStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(track.title).font(.headline).lineLimit(1)
-                        if !track.artist.isEmpty {
-                            Text(track.artist).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                    HStack(spacing: 12) {
+                        ArtworkView(url: track.url, size: 32, corner: 4)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(track.title).font(.headline).lineLimit(1)
+                            if !track.artist.isEmpty {
+                                Text(track.artist).font(.callout).foregroundColor(.secondary).lineLimit(1)
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
                     Divider()
                     lyricsPane()
                 }
@@ -37,7 +41,7 @@ struct LyricsPlayerView: View {
                 fullLayout
             }
         }
-        .background(LinearGradient(colors: [accent.shown.color.opacity(0.14), .clear],
+        .background(LinearGradient(colors: [accent.shown.color.opacity(0.08), .clear],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
         .task(id: [track.id, track.title, track.artist, track.album, String(track.mtime), String(attempt)]) {
             await loadLyrics()
@@ -50,11 +54,12 @@ struct LyricsPlayerView: View {
             let columnWidth = min(420, geometry.size.width * 0.37)
             let fontSize = min(38, max(23, geometry.size.height / 22))
             HStack(spacing: 0) {
-                VStack(spacing: 12) {
-                    ArtworkView(url: track.url, size: coverSize, large: true, corner: 16)
+                VStack(spacing: 16) {
+                    ArtworkView(url: track.url, size: coverSize, large: true, corner: 10)
+                        .shadow(color: .black.opacity(0.16), radius: 10, y: 5)
                     VStack(spacing: 4) {
                         LyricsMetadataLabel(value: track.title, width: coverSize, scrolls: scrollMetadata)
-                            .font(.title2.weight(.semibold))
+                            .font(.title2.weight(.bold))
                             .id(track.title)
                         if !track.artist.isEmpty {
                             LyricsMetadataLabel(value: track.artist, width: coverSize, scrolls: scrollMetadata)
@@ -81,18 +86,18 @@ struct LyricsPlayerView: View {
             case let .lyrics(lyrics):
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Letra sin marcas de tiempo").font(.caption).foregroundColor(.secondary)
-                        Text(lyrics.plainText).font(.title3).textSelection(.enabled)
+                        Text("Letra sin marcas de tiempo").font(.callout).foregroundColor(.secondary)
+                        Text(lyrics.plainText).font(.title3.weight(.medium)).lineSpacing(8).textSelection(.enabled)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
+                    .padding(20)
                 }
             case .instrumental:
-                VStack(spacing: 10) {
+                VStack(spacing: 12) {
                     Image(systemName: "music.note").font(.system(size: 36, weight: .medium))
-                        .foregroundColor(accent.shown.color)
+                        .foregroundColor(.secondary)
                         .accessibilityHidden(true)
-                    Text("Pista instrumental").foregroundColor(.secondary)
+                    Text("Pista instrumental").font(.headline)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .unavailable:
@@ -110,7 +115,11 @@ struct LyricsPlayerView: View {
 
     @ViewBuilder
     private func message(_ text: String, retry: Bool = false, showSearchButton: Bool = false, searchAction: @escaping () -> Void = {}) -> some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
+            Image(systemName: "text.quote")
+                .font(.system(size: 32, weight: .medium))
+                .foregroundColor(.secondary)
+                .accessibilityHidden(true)
             Text(text).foregroundColor(.secondary).multilineTextAlignment(.center)
             if retry || showSearchButton {
                 HStack(spacing: 8) {
@@ -125,7 +134,7 @@ struct LyricsPlayerView: View {
                 }
             }
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -229,6 +238,7 @@ private struct SyncedLyricsView: View {
     @AppStorage("lyricsActiveTextAccent") private var useTextAccent = true
     @AppStorage("lyricsSuspendOnScroll") private var suspendOnScroll = true
     @AppStorage("lyricsOffsets") private var offsets = Data()
+    @AppStorage("lyricsShowOffsetControls") private var showOffsetControls = true
 
     @State private var browsedLine: Int?
     @State private var visible = false
@@ -248,11 +258,13 @@ private struct SyncedLyricsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            controls
-            Divider()
+            if showOffsetControls {
+                controls
+                Divider()
+            }
             GeometryReader { geometry in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 8) {
                         ForEach(visibleLines, id: \.self) { index in
                             lyricRow(at: index).equatable()
                                 .transition(.opacity)
@@ -266,6 +278,7 @@ private struct SyncedLyricsView: View {
                     .frame(minHeight: geometry.size.height)
                 }
             }
+            Divider()
             navigation
         }
         .background(LyricsVisibilityObserver(onVisibility: { visible = $0 }))
@@ -335,7 +348,8 @@ private struct SyncedLyricsView: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
+        .controlSize(.small)
+        .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
 
@@ -353,12 +367,14 @@ private struct SyncedLyricsView: View {
                     .font(.caption.monospacedDigit())
                     .accessibilityLabel("Desfase máximo")
                     .opacity(steps >= 240 ? 0.3 : 1)
-                Text("\(String(format: "%.1f", offsetAmount))s")
-                    .font(.caption.monospacedDigit())
+                Text("\(String(format: "%.2f", offsetAmount)) s")
+                    .font(.callout.weight(.semibold).monospacedDigit())
                     .accessibilityLabel("Desfase actual en segundos")
-                    .foregroundColor(accent)
+                    .foregroundColor(.primary)
+                    .frame(minWidth: 56, alignment: .trailing)
             }
-            .padding(.horizontal, 14)
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 16)
 
             HStack(spacing: 8) {
                 // Botones grandes (+/- 1 segundo)
@@ -392,10 +408,11 @@ private struct SyncedLyricsView: View {
                 // Pie de página informativo
                 VStack(spacing: 2) {
                     Text("− antes · + después").font(.caption).foregroundColor(.secondary)
-                    Text("0.25s pasos").font(.caption2).foregroundColor(.secondary.opacity(0.7))
+                    Text("Pasos de 0,25 s").font(.caption).foregroundColor(.secondary)
                 }
             }
-            .padding(.horizontal, 14)
+            .controlSize(.small)
+            .padding(.horizontal, 16)
         }
         .padding(.vertical, 8)
     }
@@ -490,7 +507,7 @@ private struct LyricRow: View, Equatable {
                     Text(line.text)
                 }
             }
-            .font(.system(size: fontSize, weight: .semibold, design: .rounded))
+            .font(.system(size: fontSize, weight: .bold))
             .foregroundColor(active ? activeTextColor : .secondary)
             .blur(radius: softened ? min(0.8, fontSize * 0.035) : 0)
             .opacity(softened ? 0.85 : 1)
@@ -498,8 +515,9 @@ private struct LyricRow: View, Equatable {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 10).fill(accent).opacity(active ? 0.12 : 0))
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.primary.opacity(active && !useTextAccent ? 0.06 : 0)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

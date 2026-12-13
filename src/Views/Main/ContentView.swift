@@ -11,6 +11,7 @@ import QuartzCore
 
 struct ContentView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject var p: Player
     let accent: AccentModel
     @State private var creatingPlaylist = false
@@ -84,8 +85,10 @@ struct ContentView: View {
 
     private var playlistForm: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Nueva lista de reproducción").font(.headline)
+            Label("Nueva lista de reproducción", systemImage: "music.note.list")
+                .font(.headline)
             TextField("Nombre de la lista", text: $playlistName)
+                .textFieldStyle(.roundedBorder)
                 .onSubmit(createPlaylist)
             if let error = creationError {
                 Text(error).foregroundColor(.red).fixedSize(horizontal: false, vertical: true)
@@ -96,6 +99,7 @@ struct ContentView: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Crear", action: createPlaylist)
                     .keyboardShortcut(.defaultAction)
+                    .disabled(playlistName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(20)
@@ -118,13 +122,18 @@ struct ContentView: View {
 
     private func emptyPlaylist(_ playlist: Playlist) -> some View {
         VStack(spacing: 8) {
+            Image(systemName: "music.note.list")
+                .font(.system(size: 40)).foregroundColor(.secondary)
             Text(playlist.trackPaths.isEmpty ? "Esta lista está vacía" : "No hay canciones disponibles")
-                .font(.title3.weight(.semibold))
+                .font(.title2.weight(.semibold))
             if playlist.trackPaths.isEmpty {
                 Text("Desde la biblioteca, haz clic secundario en una canción y elige «Añadir a una lista».")
                     .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 360)
             }
             Button("Volver a la biblioteca") { p.selectPlaylist(nil) }
+                .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -134,15 +143,18 @@ struct ContentView: View {
             let cols = ColumnLayout(total: geo.size.width)
             VStack(spacing: 0) {
                 if let filter = p.libraryFilter {
-                    HStack {
+                    HStack(spacing: 8) {
+                        Image(systemName: "line.3.horizontal.decrease.circle")
+                            .foregroundColor(.secondary)
                         Text(filter.title)
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
                         Button("Quitar filtro") { p.setLibraryFilter(nil) }
+                            .controlSize(.small)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 8)
                     Divider()
                 }
                 ColumnHeader(cols: cols) { libraryBrowser.show($0, player: p) }
@@ -215,7 +227,7 @@ struct ContentView: View {
                     }
                     .onChange(of: p.scrollRequest) { req in
                         guard let req = req else { return }
-                        withAnimation(.easeInOut(duration: 0.25)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                             proxy.scrollTo(req.id, anchor: req.center ? .center : nil)
                         }
                     }
@@ -225,23 +237,23 @@ struct ContentView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             Spacer()
             if p.isScanning {
                 ProgressView()
                 Text("Buscando canciones…").foregroundColor(.secondary)
             } else if let missing = p.missingFolder {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 44)).foregroundColor(.orange)
-                Text("No se encontró la carpeta guardada").font(.title3.weight(.semibold))
+                    .font(.system(size: 40)).foregroundColor(.orange)
+                Text("No se encontró la carpeta guardada").font(.title2.weight(.semibold))
                 Text(missing).font(.caption).foregroundColor(.secondary)
                     .lineLimit(1).truncationMode(.middle).padding(.horizontal, 40)
                 chooseButton
             } else {
-                Image(systemName: "music.note.list")
-                    .font(.system(size: 48)).foregroundColor(.secondary)
+                Image(systemName: "music.note.house")
+                    .font(.system(size: 40)).foregroundColor(.secondary)
                 Text(p.folderURL == nil ? "Tu biblioteca está vacía" : "No hay canciones en esta carpeta")
-                    .font(.title3.weight(.semibold))
+                    .font(.title2.weight(.semibold))
                 Text("Elige una carpeta con tu música para empezar.")
                     .foregroundColor(.secondary)
                 chooseButton
@@ -257,7 +269,7 @@ struct ContentView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .padding(.top, 6)
+        .padding(.top, 8)
     }
 
     private var noResults: some View {
@@ -265,9 +277,16 @@ struct ContentView: View {
             Spacer()
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 40)).foregroundColor(.secondary)
-            Text("Sin resultados").font(.title3.weight(.semibold))
+            Text("Sin resultados").font(.title2.weight(.semibold))
             Text(p.query.isEmpty ? "No hay canciones para este filtro." : "No hay coincidencias para “\(p.query)”.")
                 .foregroundColor(.secondary)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 360)
+            if !p.query.isEmpty {
+                Button("Borrar búsqueda") { p.query = "" }
+                    .padding(.top, 8)
+            }
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

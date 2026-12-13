@@ -54,11 +54,12 @@ struct MiniPlayerView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Volver al reproductor")
+                .accessibilityLabel("Volver al reproductor")
                 returnButton
             }
-            .padding(.horizontal, controller.expanded ? 15 : 12)
-            .frame(height: 25)
-            .padding(.top, 5)
+            .padding(.horizontal, controller.expanded ? 16 : 12)
+            .frame(height: 36)
+            Divider()
 
             ZStack(alignment: .top) {
                 if controller.expanded {
@@ -70,21 +71,21 @@ struct MiniPlayerView: View {
         }
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
         .background(AppearanceSurface())
-        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .stroke(Color.primary.opacity(0.12), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.16), lineWidth: 0.5))
         .padding(7)
         .symbolRenderingMode(.hierarchical)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: controller.expanded)
     }
 
     private var compactBody: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 8) {
             HStack(spacing: 12) {
                 cover(78)
                 VStack(alignment: .leading, spacing: 8) {
                     compactSongText
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         transport
                         Spacer(minLength: 0)
                         volumeControls(compact: true)
@@ -94,11 +95,10 @@ struct MiniPlayerView: View {
             if visualizerStyleRaw != VisualizerStyle.off.rawValue {
                 AudioLevelVisualizer(clock: clock, tint: accent.shown.color)
                     .frame(height: 18)
-                    .padding(.horizontal, 5)
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.vertical, 8)
     }
 
     // Solo el reloj observa los cambios frecuentes de progreso.
@@ -113,34 +113,17 @@ struct MiniPlayerView: View {
                 Spacer(minLength: 0)
                 CompactPlaybackTime(clock: clock)
             }
-            Text(player.nowPlaying?.album.isEmpty == false ? (player.nowPlaying?.album ?? "") : "Álbum desconocido")
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-            Text(player.nowPlaying?.artist.isEmpty == false ? (player.nowPlaying?.artist ?? "") : "Artista desconocido")
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .lineLimit(1)
+            trackDetails
         }
     }
 
     private var expandedBody: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 16) {
             cover(218)
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Text("REPRODUCIENDO")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .tracking(1.4).foregroundColor(.secondary)
-                    Spacer(minLength: 0)
-                }
                 songText
                 MiniProgress(player: player, clock: clock, showTimes: true, tint: accent.shown.color)
-                HStack {
-                    Spacer()
-                    transport
-                    Spacer()
-                }
+                transport.frame(maxWidth: .infinity)
                 volumeControls(compact: false)
                 if visualizerStyleRaw != VisualizerStyle.off.rawValue {
                     AudioLevelVisualizer(clock: clock, tint: accent.shown.color)
@@ -148,18 +131,22 @@ struct MiniPlayerView: View {
                 }
             }
         }
-        .padding(15)
+        .padding(16)
     }
 
     private func volumeControls(compact: Bool) -> some View {
-        HStack(spacing: compact ? 5 : 9) {
+        HStack(spacing: 8) {
             Button { player.toggleMute() } label: {
                 Image(systemName: player.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(.system(size: compact ? 11 : 13))
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Silenciar / activar sonido")
+            .accessibilityLabel(player.volume < 0.01 ? "Activar sonido" : "Silenciar")
             Slider(value: $player.volume, in: 0...1)
+                .controlSize(.small)
                 .tint(accent.shown.color)
                 .frame(width: compact ? 78 : nil)
                 .accessibilityLabel("Volumen")
@@ -167,15 +154,20 @@ struct MiniPlayerView: View {
     }
 
     private var songText: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(player.nowPlaying?.title ?? "Nada en reproducción")
-                .font(.system(size: controller.expanded ? 16 : 13, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .lineLimit(1)
-            Text(player.nowPlaying?.album.isEmpty == false ? (player.nowPlaying?.album ?? "") : "Álbum desconocido")
-                .font(.system(size: controller.expanded ? 12 : 11))
-                .foregroundColor(.secondary)
+            trackDetails
+        }
+    }
+
+    @ViewBuilder private var trackDetails: some View {
+        if let track = player.nowPlaying {
+            Text(track.artist.isEmpty ? "Artista desconocido" : track.artist)
+                .font(.system(size: controller.expanded ? 13 : 12))
                 .lineLimit(1)
-            Text(player.nowPlaying?.artist.isEmpty == false ? (player.nowPlaying?.artist ?? "") : "Artista desconocido")
+            Text(track.album.isEmpty ? "Álbum desconocido" : track.album)
                 .font(.system(size: controller.expanded ? 12 : 11))
                 .foregroundColor(.secondary)
                 .lineLimit(1)
@@ -183,23 +175,29 @@ struct MiniPlayerView: View {
     }
 
     private func cover(_ size: CGFloat) -> some View {
-        ArtworkView(url: player.nowPlaying?.url, size: size, large: true, corner: 12)
+        ArtworkView(url: player.nowPlaying?.url, size: size, large: true, corner: controller.expanded ? 10 : 6)
             .id(player.nowPlaying?.id)
-            .shadow(color: .black.opacity(0.2), radius: 7, x: 0, y: 3)
+            .shadow(color: .black.opacity(0.15), radius: controller.expanded ? 8 : 3, y: 2)
     }
 
     private var transport: some View {
-        HStack(spacing: controller.expanded ? 26 : 16) {
+        HStack(spacing: controller.expanded ? 24 : 12) {
             Button { player.previous() } label: {
                 Image(systemName: "backward.fill").font(.system(size: controller.expanded ? 19 : 15))
+                    .frame(width: 28, height: 28).contentShape(Rectangle())
             }
+            .accessibilityLabel("Anterior")
             Button { player.togglePlay() } label: {
-                Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                    .font(.system(size: controller.expanded ? 38 : 29))
+                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: controller.expanded ? 28 : 21))
+                    .frame(width: 32, height: controller.expanded ? 36 : 28).contentShape(Rectangle())
             }
+            .accessibilityLabel(player.isPlaying ? "Pausar" : "Reproducir")
             Button { player.next() } label: {
                 Image(systemName: "forward.fill").font(.system(size: controller.expanded ? 19 : 15))
+                    .frame(width: 28, height: 28).contentShape(Rectangle())
             }
+            .accessibilityLabel("Siguiente")
         }
         .buttonStyle(.plain)
         .disabled(player.nowPlaying == nil && player.tracks.isEmpty)
@@ -213,6 +211,7 @@ struct MiniPlayerView: View {
         }
         .buttonStyle(.plain)
         .help(controller.expanded ? "Vista compacta" : "Vista ampliada")
+        .accessibilityLabel(controller.expanded ? "Vista compacta" : "Vista ampliada")
     }
 
     private var lyricsButton: some View {
@@ -244,6 +243,7 @@ struct MiniPlayerView: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .help("Opciones del mini reproductor")
+        .accessibilityLabel("Opciones del mini reproductor")
         .popover(isPresented: $showQueueFromMenu, arrowEdge: .bottom) {
             PlaybackQueueView(player: player, accent: accent)
         }
@@ -277,10 +277,11 @@ private struct CompactPlaybackTime: View {
     @ObservedObject var clock: PlaybackClock
 
     var body: some View {
-        Text("\(fmt(clock.progress))/\(fmt(clock.duration))")
-            .font(.system(size: 10, weight: .medium, design: .monospaced))
+        Text("\(fmt(clock.progress)) / \(fmt(clock.duration))")
+            .font(.caption.monospacedDigit())
             .foregroundColor(.secondary)
             .fixedSize(horizontal: true, vertical: false)
             .accessibilityLabel("Tiempo transcurrido y duración")
+            .accessibilityValue("\(fmt(clock.progress)) de \(fmt(clock.duration))")
     }
 }
