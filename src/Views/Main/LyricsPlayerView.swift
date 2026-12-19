@@ -252,8 +252,11 @@ private struct SyncedLyricsView: View {
     private var centerLine: Int { browsedLine ?? currentLine ?? -1 }
     private var canAnimate: Bool { animate && !reduceMotion }
 
+    // Mostrar solo la línea actual y las dos siguientes.
+    // El historial ya cantado no ocupa espacio en la vista de reproducción.
     private var visibleLines: Range<Int> {
-        max(0, centerLine - 1)..<min(lyrics.lines.count, centerLine + 2)
+        let first = max(0, centerLine)
+        return first..<min(lyrics.lines.count, first + 3)
     }
 
     var body: some View {
