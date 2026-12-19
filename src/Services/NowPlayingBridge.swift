@@ -9,8 +9,16 @@ import QuartzCore
 
 // MARK: - Integración con macOS (Centro de Control, teclas multimedia, auriculares)
 
-private func makeMPArtwork(_ image: NSImage) -> MPMediaItemArtwork {
-    MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+/// Entrega una portada cuadrada y de tamaño predecible para Now Playing.
+/// No controla AVRCP: macOS y el receptor Bluetooth deciden qué campos mostrar.
+private func makeMPArtwork(_ source: NSImage) -> MPMediaItemArtwork {
+    let edge: CGFloat = 512
+    let size = NSSize(width: edge, height: edge)
+    let prepared = NSImage(size: size, flipped: false) { rect in
+        source.draw(in: rect, from: .zero, operation: .copy, fraction: 1.0)
+        return true
+    }
+    return MPMediaItemArtwork(boundsSize: size) { _ in prepared }
 }
 
 final class NowPlayingBridge {
@@ -104,8 +112,14 @@ final class NowPlayingBridge {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: p.currentPosition,
             MPNowPlayingInfoPropertyPlaybackRate: p.isPlaying ? 1.0 : 0.0
         ]
-        if !t.artist.isEmpty { info[MPMediaItemPropertyArtist] = t.artist }
-        if !t.album.isEmpty { info[MPMediaItemPropertyAlbumTitle] = t.album }
+        // Evitar etiquetas en blanco al sincronizar con Now Playing.
+        let artist = t.artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        let albumArtist = t.albumArtist.trimmingCharacters(in: .whitespacesAndNewlines)
+        let album = t.album.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !artist.isEmpty { info[MPMediaItemPropertyArtist] = artist }
+        else if !albumArtist.isEmpty { info[MPMediaItemPropertyArtist] = albumArtist }
+        if !album.isEmpty { info[MPMediaItemPropertyAlbumTitle] = album }
+        if !albumArtist.isEmpty { info[MPMediaItemPropertyAlbumArtist] = albumArtist }
         if artworkID == t.id, let art = artwork { info[MPMediaItemPropertyArtwork] = art }
 
         center.nowPlayingInfo = info
