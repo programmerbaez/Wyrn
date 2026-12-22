@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var playlistError: String?
     @State private var showingLyrics = false
     @State private var selectedSection = "Inicio"
+    @State private var showingArtistTracks = false
     @State private var metadataTrack: Track?
     @State private var libraryBrowser = LibraryBrowserWindow()
 
@@ -46,6 +47,12 @@ struct ContentView: View {
                             .id(track.id)
                     } else if selectedSection == "Inicio" {
                         WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation)
+                    } else if selectedSection == "Artistas" && !showingArtistTracks {
+                        LibraryBrowserView(kind: .artist, tracks: p.libraryBrowseTracks,
+                                           folder: p.folderURL, selection: p.libraryFilter) { group in
+                            p.setLibraryFilter(group)
+                            showingArtistTracks = true
+                        }
                     } else if selectedSection == "Radio" {
                         VStack(spacing: 10) {
                             Image(systemName: "dot.radiowaves.left.and.right")
@@ -85,8 +92,9 @@ struct ContentView: View {
         .onChange(of: selectedSection) { section in
             switch section {
             case "Artistas":
-                libraryBrowser.show(.artist, player: p)
-                selectedSection = "Biblioteca"
+                showingArtistTracks = false
+                p.selectPlaylist(nil)
+                p.setLibraryFilter(nil)
             case "Álbumes":
                 libraryBrowser.show(.album, player: p)
                 selectedSection = "Biblioteca"
@@ -189,8 +197,11 @@ struct ContentView: View {
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button("Quitar filtro") { p.setLibraryFilter(nil) }
-                            .controlSize(.small)
+                        Button("Volver a artistas") {
+                            p.setLibraryFilter(nil)
+                            if selectedSection == "Artistas" { showingArtistTracks = false }
+                        }
+                        .controlSize(.small)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)

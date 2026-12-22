@@ -34,7 +34,7 @@ final class LibraryBrowserWindow {
     }
 }
 
-private struct LibraryBrowserView: View {
+struct LibraryBrowserView: View {
     private struct Entry: Identifiable {
         let id: LibraryGroup
         let tracks: [Track]
@@ -81,12 +81,26 @@ private struct LibraryBrowserView: View {
             .padding(.vertical, 12)
             Divider()
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16, alignment: .top)], spacing: 16) {
-                    ForEach(entries) { entry in
-                        card(entry)
+                if entries.isEmpty {
+                    VStack(spacing: 9) {
+                        Image(systemName: kind == .artist ? "music.mic" : "square.grid.2x2")
+                            .font(.system(size: 34))
+                            .foregroundColor(.secondary)
+                        Text(kind == .artist ? "No hay artistas en tu biblioteca" : "No hay elementos disponibles")
+                            .font(.headline)
+                        Text("Añade música a tu biblioteca para que aparezca aquí.")
+                            .font(.callout)
+                            .foregroundColor(.secondary)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 260)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16, alignment: .top)], spacing: 16) {
+                        ForEach(entries) { entry in
+                            card(entry)
+                        }
+                    }
+                    .padding(20)
                 }
-                .padding(20)
             }
             .background(Color(nsColor: .textBackgroundColor))
         }
