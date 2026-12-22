@@ -177,7 +177,7 @@ struct WyrnHomeView: View {
 
     private var pageHeading: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
+            Text(Date().formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(1.4)
                 .foregroundColor(WyrnHomePalette.secondary)
@@ -283,10 +283,13 @@ struct WyrnHomeView: View {
                     .foregroundColor(.secondary)
                     .padding(.vertical, 12)
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 17), count: 6), alignment: .leading, spacing: 17) {
-                    ForEach(Array(albums.prefix(6))) { album in
-                        albumTile(album)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 17) {
+                        ForEach(Array(albums.prefix(6))) { album in
+                            albumTile(album).frame(width: 138, alignment: .leading)
+                        }
                     }
+                    .padding(.bottom, 2)
                 }
             }
         }
