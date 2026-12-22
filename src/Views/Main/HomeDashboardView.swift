@@ -26,18 +26,22 @@ struct WyrnSidebar: View {
             .padding(.top, 25)
             .padding(.bottom, 28)
 
-            sidebarHeading("DESCUBRIR")
-            sidebarItem("Escuchar ahora", icon: "play.circle.fill", key: "Inicio")
-            sidebarItem("Explorar", icon: "square.grid.2x2", key: "Biblioteca")
-            sidebarItem("Radio", icon: "dot.radiowaves.left.and.right", key: "Radio")
+            Group {
+                sidebarHeading("DESCUBRIR")
+                sidebarItem("Escuchar ahora", icon: "play.circle.fill", key: "Inicio")
+                sidebarItem("Explorar", icon: "square.grid.2x2", key: "Biblioteca")
+                sidebarItem("Radio", icon: "dot.radiowaves.left.and.right", key: "Radio")
+            }
 
-            sidebarHeading("BIBLIOTECA")
-                .padding(.top, 25)
-            sidebarItem("Añadido recientemente", icon: "clock", key: "Recientes")
-            sidebarItem("Artistas", icon: "music.mic", key: "Artistas")
-            sidebarItem("Álbumes", icon: "square.stack", key: "Álbumes")
-            sidebarItem("Canciones", icon: "music.note", key: "Canciones")
-            sidebarItem("Listas", icon: "music.note.list", key: "Listas")
+            Group {
+                sidebarHeading("BIBLIOTECA")
+                    .padding(.top, 25)
+                sidebarItem("Añadido recientemente", icon: "clock", key: "Recientes")
+                sidebarItem("Artistas", icon: "music.mic", key: "Artistas")
+                sidebarItem("Álbumes", icon: "square.stack", key: "Álbumes")
+                sidebarItem("Canciones", icon: "music.note", key: "Canciones")
+                sidebarItem("Listas", icon: "music.note.list", key: "Listas")
+            }
 
             HStack {
                 sidebarHeading("LISTAS DE REPRODUCCIÓN")
