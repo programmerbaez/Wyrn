@@ -76,11 +76,11 @@ struct WyrnSidebar: View {
             Button(action: onCreatePlaylist) {
                 Label("Nueva lista", systemImage: "plus")
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundColor(WyrnHomePalette.accent)
+                    .foregroundColor(accent.shown.color)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(WyrnHomePalette.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                    .background(accent.shown.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 14)
@@ -114,10 +114,10 @@ struct WyrnSidebar: View {
                 Text(title).font(.system(size: 12.5, weight: active ? .semibold : .regular))
                 Spacer(minLength: 0)
             }
-            .foregroundColor(active ? WyrnHomePalette.accent : .primary.opacity(0.78))
+            .foregroundColor(active ? accent.shown.color : .primary.opacity(0.78))
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(active ? WyrnHomePalette.accent.opacity(0.10) : .clear,
+            .background(active ? accent.shown.color.opacity(0.10) : .clear,
                         in: RoundedRectangle(cornerRadius: 9))
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
@@ -228,7 +228,7 @@ struct WyrnHomeView: View {
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 17)
                                 .padding(.vertical, 10)
-                                .background(WyrnHomePalette.accent, in: Capsule())
+                                .background(accent.shown.color, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         Button(action: onCreatePlaylist) {
@@ -272,7 +272,7 @@ struct WyrnHomeView: View {
                     Label("Elegir carpeta de música", systemImage: "folder")
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(WyrnHomePalette.accent)
+                .tint(accent.shown.color)
             }
         }
         .padding(25)
@@ -352,16 +352,16 @@ struct WyrnHomeView: View {
                     ArtworkView(url: track.url, size: 58, corner: 9)
                 } else {
                     RoundedRectangle(cornerRadius: 9)
-                        .fill(WyrnHomePalette.accent.opacity(0.10))
+                        .fill(accent.shown.color.opacity(0.10))
                         .frame(width: 58, height: 58)
-                        .overlay(Image(systemName: "music.note.list").foregroundColor(WyrnHomePalette.accent))
+                        .overlay(Image(systemName: "music.note.list").foregroundColor(accent.shown.color))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(playlist.name).font(.system(size: 12, weight: .semibold)).foregroundColor(.primary).lineLimit(1)
                     Text("\(playlist.trackPaths.count) canciones").font(.system(size: 10.5)).foregroundColor(.secondary)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "play.fill").font(.system(size: 11)).foregroundColor(WyrnHomePalette.accent)
+                Image(systemName: "play.fill").font(.system(size: 11)).foregroundColor(accent.shown.color)
             }
             .padding(11)
             .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
@@ -375,7 +375,7 @@ struct WyrnHomeView: View {
             Spacer()
             Button(actionTitle, action: action)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(WyrnHomePalette.accent)
+                .foregroundColor(accent.shown.color)
                 .buttonStyle(.plain)
         }
     }
