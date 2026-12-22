@@ -1,11 +1,11 @@
-# STRUCTURE — Wyrm 2.0.0
+# STRUCTURE — Wyrm 2.1.0
 
 > Inventario de los archivos incluidos en esta entrega, generado a partir del árbol real. Compatibilidad objetivo: macOS 12+; implementación nativa SwiftUI / AppKit / AVFoundation.
 
 ## 1. Árbol de directorios
 
 ```text
-MusicaLocal_2.0.0/
+MusicaLocal_2.1.0/
 ├── assets/
 │   ├── AppIcon.png                # Icono anterior
 │   └── dragonicon.png             # Fuente del icono de Wyrm
@@ -87,7 +87,7 @@ MusicaLocal_2.0.0/
 └── TERMINOS_Y_CONDICIONES.md
 ```
 
-Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V2.0.0.zip`** como salidas locales del build.
+Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V2.1.0.zip`** como salidas locales del build.
 
 ## 2. Responsabilidad de los módulos
 
@@ -133,7 +133,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Views/Main/ColumnHeader.swift` | Cabeceras de columnas |
 | `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas, álbumes y géneros, con imágenes para artistas y álbumes |
 | `src/Views/Main/ContentView.swift` | Vista de biblioteca y reproductor principal |
-| `src/Views/Main/HeaderBar.swift` | Cabecera principal |
+| `src/Views/Main/HeaderBar.swift` | Cabecera principal |\n| `src/Views/Main/HomeDashboardView.swift` | Inicio estilo Apple Music, navegación lateral, álbum destacado, álbumes recientes y listas locales |
 | `src/Views/Main/LyricsPlayerView.swift` | Vista de letras sincronizadas de hasta tres líneas, con lectura directa del motor y navegación independiente del resaltado |
 | `src/Views/Components/PlaybackProgressSlider.swift` | Barra de progreso compartida con previsualización de tiempo bajo el cursor |
 | `src/Views/Main/PlayerBar.swift` | Controles, volumen, progreso y visualizador |

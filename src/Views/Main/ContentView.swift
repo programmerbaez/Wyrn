@@ -19,6 +19,8 @@ struct ContentView: View {
     @State private var creationError: String?
     @State private var playlistError: String?
     @State private var showingLyrics = false
+    @State private var selectedSection = "Inicio"
+    @State private var showingArtistTracks = false
     @State private var metadataTrack: Track?
     @State private var libraryBrowser = LibraryBrowserWindow()
 
@@ -31,32 +33,78 @@ struct ContentView: View {
             PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics)
             Divider()
 
-            if showingLyrics, let track = p.nowPlaying {
-                LyricsPlayerView(track: track, clock: p.clock, accent: accent, isPlaying: p.isPlaying,
-                                 position: { p.currentPosition }, seek: p.seek)
-                    .id(track.id)
-            } else if let playlist = p.activePlaylist,
-               playlist.trackPaths.count == p.unavailablePlaylistPaths.count {
-                emptyPlaylist(playlist)
-            } else if p.tracks.isEmpty {
-                emptyState
-            } else {
-                libraryList
+            HStack(spacing: 0) {
+                WyrnSidebar(selection: $selectedSection, player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation) { playlistID in
+                    p.selectPlaylist(playlistID)
+                    selectedSection = "Biblioteca"
+                    showingLyrics = false
+                }
+                Divider()
+                Group {
+                    if showingLyrics, let track = p.nowPlaying {
+                        LyricsPlayerView(track: track, clock: p.clock, accent: accent, isPlaying: p.isPlaying,
+                                         position: { p.currentPosition }, seek: p.seek)
+                            .id(track.id)
+                    } else if selectedSection == "Inicio" {
+                        WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation)
+                    } else if selectedSection == "Artistas" && !showingArtistTracks {
+                        LibraryBrowserView(kind: .artist, tracks: p.libraryBrowseTracks,
+                                           folder: p.folderURL, selection: p.libraryFilter) { group in
+                            p.setLibraryFilter(group)
+                            showingArtistTracks = true
+                        }
+                    } else if selectedSection == "Radio" {
+                        VStack(spacing: 10) {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .font(.system(size: 38)).foregroundColor(.secondary)
+                            Text("Radio no disponible")
+                                .font(.title2.weight(.semibold))
+                            Text("Wyrn está diseñado para reproducir tu colección de música local.")
+                                .font(.callout).foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 360)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if let playlist = p.activePlaylist,
+                              playlist.trackPaths.count == p.unavailablePlaylistPaths.count {
+                        emptyPlaylist(playlist)
+                    } else if p.tracks.isEmpty {
+                        emptyState
+                    } else {
+                        libraryList
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
         .background(AccentBackground())
         .background(MainWindowChrome(player: p))
-        .ignoresSafeArea(.container, edges: .top)
         .symbolRenderingMode(.hierarchical)
-        .frame(minWidth: 780, idealWidth: 940, minHeight: 500, idealHeight: 640)
+        .frame(minWidth: 780, idealWidth: 1120, minHeight: 560, idealHeight: 760)
         .onChange(of: p.nowPlaying?.id) { if $0 == nil { showingLyrics = false } }
-        .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false } }
+        .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false; selectedSection = "Biblioteca" } }
         .onChange(of: p.activePlaylistID) { _ in
             showingLyrics = false
             libraryBrowser.close()
         }
-        .onChange(of: p.query) { _ in showingLyrics = false }
+        .onChange(of: p.query) { _ in showingLyrics = false; selectedSection = "Biblioteca" }
+        .onChange(of: selectedSection) { section in
+            switch section {
+            case "Artistas":
+                showingArtistTracks = false
+                p.selectPlaylist(nil)
+                p.setLibraryFilter(nil)
+            case "Álbumes":
+                libraryBrowser.show(.album, player: p)
+                selectedSection = "Biblioteca"
+            case "Biblioteca", "Canciones", "Recientes", "Listas":
+                p.selectPlaylist(nil)
+                p.setLibraryFilter(nil)
+            default:
+                break
+            }
+        }
         .onChange(of: p.folderURL) { _ in libraryBrowser.close() }
         .onChange(of: p.libraryFilter) { _ in showingLyrics = false }
         .sheet(isPresented: $creatingPlaylist) { playlistForm }
@@ -72,7 +120,6 @@ struct ContentView: View {
             Text(playlistError ?? "")
         }
         .onAppear {
-            // Que el buscador no se quede con el foco al arrancar (bloquearía los atajos y las flechas)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { resignFocus() }
         }
     }
@@ -150,8 +197,11 @@ struct ContentView: View {
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button("Quitar filtro") { p.setLibraryFilter(nil) }
-                            .controlSize(.small)
+                        Button(selectedSection == "Artistas" ? "Volver a artistas" : "Quitar filtro") {
+                            p.setLibraryFilter(nil)
+                            if selectedSection == "Artistas" { showingArtistTracks = false }
+                        }
+                        .controlSize(.small)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
