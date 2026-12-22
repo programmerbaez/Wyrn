@@ -15,9 +15,11 @@ struct WyrnSidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "music.note")
-                    .font(.system(size: 21, weight: .bold))
-                    .foregroundColor(accent.shown.color)
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
                 Text("Wyrn")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundColor(.primary)

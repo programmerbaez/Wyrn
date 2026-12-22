@@ -153,7 +153,7 @@ private struct ArtistPhotoView: View {
         VStack(spacing: 3) {
             LibraryBrowserCard(title: group.title, selected: selected, action: action) {
                 ZStack {
-                    Circle().fill(Color.primary.opacity(0.06))
+                    Rectangle().fill(Color.primary.opacity(0.06))
                     if let photo = localPhoto ?? (downloadsEnabled ? downloaded?.image : nil) {
                         Image(nsImage: photo).resizable().aspectRatio(contentMode: .fill)
                     } else {
@@ -163,8 +163,10 @@ private struct ArtistPhotoView: View {
                     }
                 }
                 .frame(width: 126, height: 126)
-                .clipShape(Circle())
-                .overlay(Circle().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
             }
             if downloadsEnabled, let downloaded = downloaded {
                 Link(downloaded.credit, destination: downloaded.source)
