@@ -4,7 +4,6 @@ import AppKit
 private enum WyrnHomePalette {
     static let accent = Color(red: 250.0 / 255.0, green: 35.0 / 255.0, blue: 59.0 / 255.0)
     static let secondary = Color(nsColor: .secondaryLabelColor)
-    static let sidebar = Color(nsColor: .controlBackgroundColor).opacity(0.82)
 }
 
 struct WyrnSidebar: View {
@@ -125,7 +124,6 @@ struct WyrnSidebar: View {
 
 struct WyrnHomeView: View {
     @ObservedObject var player: Player
-    let accent: AccentModel
     let onCreatePlaylist: () -> Void
 
     private struct AlbumCard: Identifiable {
