@@ -197,7 +197,7 @@ struct ContentView: View {
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button("Volver a artistas") {
+                        Button(selectedSection == "Artistas" ? "Volver a artistas" : "Quitar filtro") {
                             p.setLibraryFilter(nil)
                             if selectedSection == "Artistas" { showingArtistTracks = false }
                         }
