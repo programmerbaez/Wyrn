@@ -2,13 +2,13 @@ import SwiftUI
 import AppKit
 
 private enum WyrnHomePalette {
-    static let accent = Color(red: 250.0 / 255.0, green: 35.0 / 255.0, blue: 59.0 / 255.0)
     static let secondary = Color(nsColor: .secondaryLabelColor)
 }
 
 struct WyrnSidebar: View {
     @Binding var selection: String
     @ObservedObject var player: Player
+    @ObservedObject var accent: AccentModel
     let onCreatePlaylist: () -> Void
     let onSelectPlaylist: (String) -> Void
 
@@ -17,7 +17,7 @@ struct WyrnSidebar: View {
             HStack(spacing: 10) {
                 Image(systemName: "music.note")
                     .font(.system(size: 21, weight: .bold))
-                    .foregroundColor(WyrnHomePalette.accent)
+                    .foregroundColor(accent.shown.color)
                 Text("Wyrn")
                     .font(.system(size: 20, weight: .bold))
                     .foregroundColor(.primary)
@@ -128,6 +128,7 @@ struct WyrnSidebar: View {
 
 struct WyrnHomeView: View {
     @ObservedObject var player: Player
+    @ObservedObject var accent: AccentModel
     let onCreatePlaylist: () -> Void
 
     private struct AlbumCard: Identifiable {
@@ -157,24 +158,27 @@ struct WyrnHomeView: View {
     private var playlists: [Playlist] { player.playlists }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                pageHeading
-                if let album = featured {
-                    featuredBanner(album)
-                } else {
-                    emptyWelcome
+        GeometryReader { geometry in
+            let compact = geometry.size.width < 680
+            ScrollView {
+                VStack(alignment: .leading, spacing: compact ? 23 : 30) {
+                    pageHeading
+                    if let album = featured {
+                        featuredBanner(album, compact: compact)
+                    } else {
+                        emptyWelcome
+                    }
+                    recentlyAdded(compact: compact)
+                    playlistSection(compact: compact)
                 }
-                recentlyAdded
-                playlistSection
+                .padding(.horizontal, compact ? 20 : 34)
+                .padding(.top, compact ? 22 : 30)
+                .padding(.bottom, 32)
+                .frame(maxWidth: 1120, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
             }
-            .padding(.horizontal, 34)
-            .padding(.top, 30)
-            .padding(.bottom, 38)
-            .frame(maxWidth: 1120, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .background(Color(nsColor: .windowBackgroundColor))
         }
-        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var pageHeading: some View {
@@ -189,11 +193,11 @@ struct WyrnHomeView: View {
         }
     }
 
-    private func featuredBanner(_ album: AlbumCard) -> some View {
+    private func featuredBanner(_ album: AlbumCard, compact: Bool) -> some View {
         ZStack(alignment: .leading) {
-            LinearGradient(colors: [Color(red: 0.18, green: 0.20, blue: 0.28),
-                                    Color(red: 0.43, green: 0.20, blue: 0.29),
-                                    Color(red: 0.76, green: 0.31, blue: 0.35)],
+            LinearGradient(colors: [accent.shown.color.opacity(0.30),
+                                    accent.shown.color.opacity(0.62),
+                                    accent.shown.color.opacity(0.88)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             HStack(spacing: 25) {
                 if let track = album.firstTrack {
@@ -207,7 +211,7 @@ struct WyrnHomeView: View {
                         .tracking(1.5)
                         .foregroundColor(.white.opacity(0.72))
                     Text(album.title)
-                        .font(.system(size: 27, weight: .bold))
+                        .font(.system(size: compact ? 20 : 27, weight: .bold))
                         .foregroundColor(.white)
                         .lineLimit(2)
                     Text(album.artist.isEmpty ? "Artista desconocido" : album.artist)
@@ -276,7 +280,7 @@ struct WyrnHomeView: View {
         .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
     }
 
-    private var recentlyAdded: some View {
+    private func recentlyAdded(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 15) {
             sectionHeading("Añadido recientemente", action: { })
             if albums.isEmpty {
@@ -288,7 +292,7 @@ struct WyrnHomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 17) {
                         ForEach(Array(albums.prefix(6))) { album in
-                            albumTile(album).frame(width: 138, alignment: .leading)
+                            albumTile(album, compact: compact).frame(width: compact ? 112 : 138, alignment: .leading)
                         }
                     }
                     .padding(.bottom, 2)
@@ -297,7 +301,7 @@ struct WyrnHomeView: View {
         }
     }
 
-    private func albumTile(_ album: AlbumCard) -> some View {
+    private func albumTile(_ album: AlbumCard, compact: Bool) -> some View {
         Button { play(album) } label: {
             VStack(alignment: .leading, spacing: 7) {
                 if let track = album.firstTrack {
@@ -320,7 +324,7 @@ struct WyrnHomeView: View {
         .help("Reproducir \(album.title)")
     }
 
-    private var playlistSection: some View {
+    private func playlistSection(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 15) {
             sectionHeading("Listas para ti", action: onCreatePlaylist, actionTitle: "Nueva lista")
             if playlists.isEmpty {
@@ -328,7 +332,7 @@ struct WyrnHomeView: View {
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: compact ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
                     ForEach(playlists.prefix(4)) { playlist in
                         playlistTile(playlist)
                     }
