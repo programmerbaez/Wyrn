@@ -106,7 +106,7 @@ struct PlayerBar: View {
                     .font(.system(size: 17, weight: .bold))
                     .foregroundColor(.white)
                     .frame(width: 39, height: 39)
-                    .background(Color(red: 250.0 / 255.0, green: 35.0 / 255.0, blue: 59.0 / 255.0), in: Circle())
+                    .background(accent.shown.color, in: Circle())
             }
             .help(p.isPlaying ? "Pausar" : "Reproducir")
             Button { p.next() } label: {
