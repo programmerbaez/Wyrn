@@ -18,10 +18,18 @@ struct ColumnHeader: View {
         HStack(spacing: 12) {
             Color.clear.frame(width: 34, height: 1)
             sortButton("Título", .title).frame(width: cols.title, alignment: .leading)
-            browserButton("Artista", .artist, sortKey: .artist).frame(width: cols.artist, alignment: .leading)
-            browserButton("Álbum", .album, sortKey: .album).frame(width: cols.album, alignment: .leading)
-            browserButton("Género", .genre, sortKey: .genre).frame(width: cols.genre, alignment: .leading)
-            sortButton("Duración", .duration).frame(width: 80, alignment: .trailing)
+            if cols.shows(.artist) {
+                browserButton("Artista", .artist, sortKey: .artist).frame(width: cols.artist, alignment: .leading)
+            }
+            if cols.shows(.album) {
+                browserButton("Álbum", .album, sortKey: .album).frame(width: cols.album, alignment: .leading)
+            }
+            if cols.shows(.genre) {
+                browserButton("Género", .genre, sortKey: .genre).frame(width: cols.genre, alignment: .leading)
+            }
+            if cols.shows(.duration) {
+                sortButton("Duración", .duration).frame(width: 80, alignment: .trailing)
+            }
         }
         .font(.callout.weight(.medium))
         .foregroundColor(.secondary)

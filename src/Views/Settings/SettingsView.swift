@@ -74,6 +74,7 @@ struct SettingsView: View {
     @AppStorage("lyricsOffsets") private var lyricsOffsets = Data()
     @AppStorage("lyricsShowOffsetControls") private var lyricsShowOffsetControls = true
     @State private var info = CacheInfo.current()
+    @AppStorage("hiddenColumns") private var hiddenColumns = ""
 
     @State private var selectedTab: SettingsTab = .appearance
 
@@ -142,6 +143,7 @@ struct SettingsView: View {
     // MARK: Apariencia
 
     private var appearanceTab: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 20) {
             preference("Apariencia") {
                 HStack(spacing: 20) {
@@ -173,10 +175,30 @@ struct SettingsView: View {
                 Text("Se aplica a la ventana principal y a los dos minirreproductores.")
                     .font(.footnote).foregroundColor(.secondary)
             }
-            Spacer()
+            Divider()
+            preference("Columnas") {
+                ForEach(TrackColumn.allCases) { column in
+                    Toggle(column.label, isOn: columnBinding(column))
+                        .toggleStyle(.checkbox)
+                }
+                Text("Elige qué información se muestra en la lista de canciones. El título siempre está visible.")
+                    .font(.footnote).foregroundColor(.secondary)
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func columnBinding(_ column: TrackColumn) -> Binding<Bool> {
+        Binding(
+            get: { !TrackColumn.hidden(from: hiddenColumns).contains(column) },
+            set: { visible in
+                var hidden = TrackColumn.hidden(from: hiddenColumns)
+                if visible { hidden.remove(column) } else { hidden.insert(column) }
+                hiddenColumns = hidden.map(\.rawValue).sorted().joined(separator: ",")
+            }
+        )
     }
 
     @ViewBuilder

@@ -21,6 +21,7 @@ struct MusicSettings: Codable {
     var lyricsActiveTextAccent: Bool?
     var lyricsShowOffsetControls: Bool?
     var lyricsOffsets: [String: Int]?
+    var hiddenColumns: [String]?
 
     static func current(folder: String?) -> MusicSettings {
         let ud = UserDefaults.standard
@@ -44,7 +45,8 @@ struct MusicSettings: Codable {
             lyricsScrollMetadata: ud.bool(forKey: "lyricsScrollMetadata"),
             lyricsActiveTextAccent: ud.object(forKey: "lyricsActiveTextAccent") as? Bool ?? true,
             lyricsShowOffsetControls: ud.object(forKey: "lyricsShowOffsetControls") as? Bool ?? true,
-            lyricsOffsets: ud.data(forKey: "lyricsOffsets").map(LyricsOffsets.decode) ?? [:])
+            lyricsOffsets: ud.data(forKey: "lyricsOffsets").map(LyricsOffsets.decode) ?? [:],
+            hiddenColumns: (ud.string(forKey: "hiddenColumns") ?? "").split(separator: ",").map(String.init))
     }
 
     func apply() {
@@ -67,6 +69,7 @@ struct MusicSettings: Codable {
         if let lyricsOffsets = lyricsOffsets, let data = try? JSONEncoder().encode(lyricsOffsets) {
             ud.set(data, forKey: "lyricsOffsets")
         }
+        if let hiddenColumns = hiddenColumns { ud.set(hiddenColumns.joined(separator: ","), forKey: "hiddenColumns") }
         if let data = try? JSONEncoder().encode(shortcuts) {
             ud.set(data, forKey: "shortcuts")
             ud.set(Array(shortcuts.keys), forKey: "shortcutsKnown")

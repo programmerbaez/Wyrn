@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var showingGroupTracks = false
     @State private var metadataTrack: Track?
     @State private var showingRightPanel = false
+    @AppStorage("hiddenColumns") private var hiddenColumns = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -218,7 +219,7 @@ struct ContentView: View {
 
     private var libraryList: some View {
         GeometryReader { geo in
-            let cols = ColumnLayout(total: geo.size.width)
+            let cols = ColumnLayout(total: geo.size.width, hidden: TrackColumn.hidden(from: hiddenColumns))
             VStack(spacing: 0) {
                 if let filter = p.libraryFilter {
                     HStack(spacing: 8) {

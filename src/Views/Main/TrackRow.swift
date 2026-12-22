@@ -42,29 +42,37 @@ struct TrackRow: View {
                 .truncationMode(.tail)
                 .frame(width: cols.title, alignment: .leading)
 
-            Text(track.artist.isEmpty ? "Artista desconocido" : track.artist)
-                .foregroundColor(track.artist.isEmpty ? .secondary : .primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: cols.artist, alignment: .leading)
+            if cols.shows(.artist) {
+                Text(track.artist.isEmpty ? "Artista desconocido" : track.artist)
+                    .foregroundColor(track.artist.isEmpty ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: cols.artist, alignment: .leading)
+            }
 
-            Text(track.album.isEmpty ? "Álbum desconocido" : track.album)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: cols.album, alignment: .leading)
+            if cols.shows(.album) {
+                Text(track.album.isEmpty ? "Álbum desconocido" : track.album)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: cols.album, alignment: .leading)
+            }
 
-            Text(track.genre.isEmpty ? "Sin género" : track.genre)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: cols.genre, alignment: .leading)
+            if cols.shows(.genre) {
+                Text(track.genre.isEmpty ? "Sin género" : track.genre)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: cols.genre, alignment: .leading)
+            }
 
-            Text(track.duration > 0 ? fmt(track.duration) : "—")
-                .font(.callout)
-                .monospacedDigit()
-                .foregroundColor(.secondary)
-                .frame(width: 80, alignment: .trailing)
+            if cols.shows(.duration) {
+                Text(track.duration > 0 ? fmt(track.duration) : "—")
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundColor(.secondary)
+                    .frame(width: 80, alignment: .trailing)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 8)
