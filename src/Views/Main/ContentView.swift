@@ -20,9 +20,8 @@ struct ContentView: View {
     @State private var playlistError: String?
     @State private var showingLyrics = false
     @State private var selectedSection = "Inicio"
-    @State private var showingArtistTracks = false
+    @State private var showingGroupTracks = false
     @State private var metadataTrack: Track?
-    @State private var libraryBrowser = LibraryBrowserWindow()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -47,12 +46,13 @@ struct ContentView: View {
                             .id(track.id)
                     } else if selectedSection == "Inicio" {
                         WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation)
-                    } else if selectedSection == "Artistas" && !showingArtistTracks {
-                        LibraryBrowserView(kind: .artist, tracks: p.libraryBrowseTracks,
+                    } else if let kind = browsingKind, !showingGroupTracks {
+                        LibraryBrowserView(kind: kind, tracks: p.libraryBrowseTracks,
                                            folder: p.folderURL, selection: p.libraryFilter) { group in
                             p.setLibraryFilter(group)
-                            showingArtistTracks = true
+                            showingGroupTracks = true
                         }
+                        .id(kind)
                     } else if selectedSection == "Radio" {
                         VStack(spacing: 10) {
                             Image(systemName: "dot.radiowaves.left.and.right")
@@ -86,18 +86,14 @@ struct ContentView: View {
         .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false; selectedSection = "Biblioteca" } }
         .onChange(of: p.activePlaylistID) { _ in
             showingLyrics = false
-            libraryBrowser.close()
         }
         .onChange(of: p.query) { _ in showingLyrics = false; selectedSection = "Biblioteca" }
         .onChange(of: selectedSection) { section in
             switch section {
-            case "Artistas":
-                showingArtistTracks = false
+            case "Artistas", "Álbumes", "Géneros":
+                showingGroupTracks = false
                 p.selectPlaylist(nil)
                 p.setLibraryFilter(nil)
-            case "Álbumes":
-                libraryBrowser.show(.album, player: p)
-                selectedSection = "Biblioteca"
             case "Biblioteca", "Canciones", "Recientes", "Listas":
                 p.selectPlaylist(nil)
                 p.setLibraryFilter(nil)
@@ -105,7 +101,6 @@ struct ContentView: View {
                 break
             }
         }
-        .onChange(of: p.folderURL) { _ in libraryBrowser.close() }
         .onChange(of: p.libraryFilter) { _ in showingLyrics = false }
         .sheet(isPresented: $creatingPlaylist) { playlistForm }
         .sheet(item: $metadataTrack) { track in
@@ -122,6 +117,23 @@ struct ContentView: View {
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { resignFocus() }
         }
+    }
+
+    /// Secciones que muestran su cuadrícula dentro de la ventana principal.
+    private var browsingKind: LibraryGroup.Kind? {
+        switch selectedSection {
+        case "Artistas": return .artist
+        case "Álbumes": return .album
+        case "Géneros": return .genre
+        default: return nil
+        }
+    }
+
+    private func browse(_ kind: LibraryGroup.Kind) {
+        showingLyrics = false
+        showingGroupTracks = false
+        p.setLibraryFilter(nil)
+        selectedSection = kind.title
     }
 
     private func beginPlaylistCreation() {
@@ -197,9 +209,9 @@ struct ContentView: View {
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button(selectedSection == "Artistas" ? "Volver a artistas" : "Quitar filtro") {
+                        Button(browsingKind.map { "Volver a \($0.title.lowercased())" } ?? "Quitar filtro") {
                             p.setLibraryFilter(nil)
-                            if selectedSection == "Artistas" { showingArtistTracks = false }
+                            showingGroupTracks = false
                         }
                         .controlSize(.small)
                     }
@@ -207,7 +219,7 @@ struct ContentView: View {
                     .padding(.vertical, 8)
                     Divider()
                 }
-                ColumnHeader(cols: cols) { libraryBrowser.show($0, player: p) }
+                ColumnHeader(cols: cols, openBrowser: browse)
                 Divider()
                 ScrollViewReader { proxy in
                     ScrollView {

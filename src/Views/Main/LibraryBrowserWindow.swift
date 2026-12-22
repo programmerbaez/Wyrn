@@ -1,39 +1,6 @@
 import AppKit
 import SwiftUI
 
-final class LibraryBrowserWindow {
-    private var window: NSWindow?
-
-    func show(_ kind: LibraryGroup.Kind, player: Player) {
-        let mainWindow = NSApp.keyWindow
-        let browser = window ?? NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 720, height: 540),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable],
-            backing: .buffered, defer: false
-        )
-        if window == nil {
-            browser.isReleasedWhenClosed = false
-            browser.contentMinSize = NSSize(width: 360, height: 300)
-            browser.center()
-            window = browser
-        }
-        browser.title = kind.title
-        browser.contentView = NSHostingView(rootView: LibraryBrowserView(
-            kind: kind, tracks: player.libraryBrowseTracks, folder: player.folderURL,
-            selection: player.libraryFilter
-        ) { [weak browser, weak mainWindow, weak player] group in
-            player?.setLibraryFilter(group)
-            browser?.close()
-            mainWindow?.makeKeyAndOrderFront(nil)
-        })
-        browser.makeKeyAndOrderFront(nil)
-    }
-
-    func close() {
-        window?.close()
-    }
-}
-
 struct LibraryBrowserView: View {
     private struct Entry: Identifiable {
         let id: LibraryGroup
@@ -86,7 +53,7 @@ struct LibraryBrowserView: View {
                         Image(systemName: kind == .artist ? "music.mic" : "square.grid.2x2")
                             .font(.system(size: 34))
                             .foregroundColor(.secondary)
-                        Text(kind == .artist ? "No hay artistas en tu biblioteca" : "No hay elementos disponibles")
+                        Text(kind == .artist ? "No hay artistas en tu biblioteca" : (kind == .album ? "No hay álbumes en tu biblioteca" : "No hay elementos disponibles"))
                             .font(.headline)
                         Text("Añade música a tu biblioteca para que aparezca aquí.")
                             .font(.callout)
