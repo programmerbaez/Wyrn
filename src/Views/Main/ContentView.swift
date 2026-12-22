@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var creationError: String?
     @State private var playlistError: String?
     @State private var showingLyrics = false
+    @State private var selectedSection = "Inicio"
     @State private var metadataTrack: Track?
     @State private var libraryBrowser = LibraryBrowserWindow()
 
@@ -44,7 +45,7 @@ struct ContentView: View {
                                          position: { p.currentPosition }, seek: p.seek)
                             .id(track.id)
                     } else if selectedSection == "Inicio" {
-                        WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation)
+                        WyrnHomeView(player: p, onCreatePlaylist: beginPlaylistCreation)
                     } else if selectedSection == "Radio" {
                         VStack(spacing: 10) {
                             Image(systemName: "dot.radiowaves.left.and.right")
