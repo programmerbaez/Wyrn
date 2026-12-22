@@ -33,7 +33,7 @@ struct ContentView: View {
             Divider()
 
             HStack(spacing: 0) {
-                WyrnSidebar(selection: $selectedSection, player: p, onCreatePlaylist: beginPlaylistCreation) { playlistID in
+                WyrnSidebar(selection: $selectedSection, player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation) { playlistID in
                     p.selectPlaylist(playlistID)
                     selectedSection = "Biblioteca"
                     showingLyrics = false
@@ -45,7 +45,7 @@ struct ContentView: View {
                                          position: { p.currentPosition }, seek: p.seek)
                             .id(track.id)
                     } else if selectedSection == "Inicio" {
-                        WyrnHomeView(player: p, onCreatePlaylist: beginPlaylistCreation)
+                        WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation)
                     } else if selectedSection == "Radio" {
                         VStack(spacing: 10) {
                             Image(systemName: "dot.radiowaves.left.and.right")
