@@ -23,16 +23,15 @@ struct ContentView: View {
     @State private var showingGroupTracks = false
     @State private var metadataTrack: Track?
     @State private var showingRightPanel = false
-    @State private var rightTab = RightPanelTab.queue
 
     var body: some View {
         VStack(spacing: 0) {
-            HeaderBar(accent: accent, showingPlaylists: showingRightPanel && rightTab == .playlists,
-                      togglePlaylists: { toggleRightPanel(.playlists) })
+            HeaderBar(accent: accent, showingPlaylists: showingRightPanel,
+                      togglePlaylists: { showingRightPanel.toggle() })
             Divider()
             PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics,
-                      showingQueue: showingRightPanel && rightTab == .queue,
-                      toggleQueue: { toggleRightPanel(.queue) })
+                      showingQueue: showingRightPanel,
+                      toggleQueue: { showingRightPanel.toggle() })
             Divider()
 
             HStack(spacing: 0) {
@@ -76,7 +75,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if showingRightPanel {
                     Divider()
-                    RightPanel(player: p, accent: accent, tab: $rightTab,
+                    RightPanel(player: p, accent: accent,
                                onCreatePlaylist: beginPlaylistCreation,
                                onSelectPlaylist: openPlaylist) { path in
                         editPlaylist { try p.removeFromActivePlaylist(path: path) }
@@ -141,11 +140,6 @@ struct ContentView: View {
         showingGroupTracks = false
         p.setLibraryFilter(nil)
         selectedSection = kind.title
-    }
-
-    private func toggleRightPanel(_ tab: RightPanelTab) {
-        showingRightPanel = !(showingRightPanel && rightTab == tab)
-        rightTab = tab
     }
 
     private func openPlaylist(_ id: Playlist.ID?) {

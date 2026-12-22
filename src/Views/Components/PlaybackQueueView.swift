@@ -63,9 +63,28 @@ struct PlaybackQueueView: View {
         return min(limit, CGFloat(count) * rowHeight + CGFloat(max(0, count - 1)) * rowSpacing)
     }
 
+    @ViewBuilder
     var body: some View {
+        if embedded {
+            ScrollView { queueContent }.frame(width: 280)
+        } else {
+            queueContent.frame(width: 370)
+        }
+    }
+
+    /// En el popover cada lista se desplaza sola; en el panel se desplaza todo junto.
+    @ViewBuilder
+    private func list<Rows: View>(height: CGFloat, @ViewBuilder rows: () -> Rows) -> some View {
+        if embedded {
+            rows()
+        } else {
+            ScrollView { rows() }.frame(maxHeight: height)
+        }
+    }
+
+    private var queueContent: some View {
         let automatic = player.automaticUpcomingQueue
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Cola de reproducción").font(.system(size: 15, weight: .semibold))
                 Spacer()
@@ -95,14 +114,13 @@ struct PlaybackQueueView: View {
                     .controlSize(.small)
                     .disabled(player.upcomingQueue.count < 2)
                 }
-                ScrollView {
+                list(height: listHeight(player.upcomingQueue.count, limit: 180)) {
                     LazyVStack(spacing: rowSpacing) {
                         ForEach(Array(player.upcomingQueue.enumerated()), id: \.offset) { index, track in
                             queueRow(track, index: index, current: false)
                         }
                     }
                 }
-                .frame(maxHeight: listHeight(player.upcomingQueue.count, limit: embedded ? .infinity : 180))
                 Divider()
             }
             HStack(spacing: 4) {
@@ -116,18 +134,16 @@ struct PlaybackQueueView: View {
                 Text("No hay más canciones en la secuencia actual.")
                     .font(.caption).foregroundColor(.secondary)
             } else {
-                ScrollView {
+                list(height: listHeight(automatic.count, limit: 310)) {
                     LazyVStack(spacing: rowSpacing) {
                         ForEach(Array(automatic.enumerated()), id: \.offset) { _, track in
                             queueRow(track, index: nil, current: false)
                         }
                     }
                 }
-                .frame(maxHeight: listHeight(automatic.count, limit: embedded ? .infinity : 310))
             }
         }
         .padding(16)
-        .frame(width: embedded ? 280 : 370)
     }
 
     private func queueRow(_ track: Track, index: Int?, current: Bool) -> some View {
