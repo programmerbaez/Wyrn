@@ -11,38 +11,40 @@ struct WyrnSidebar: View {
     @ObservedObject var accent: AccentModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 30, height: 30)
-                    .accessibilityHidden(true)
-                Text("Wyrn")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(.primary)
-            }
-            .padding(.horizontal, 22)
-            .padding(.top, 25)
-            .padding(.bottom, 28)
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 30, height: 30)
+                        .accessibilityHidden(true)
+                    Text("Wyrn")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.primary)
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 25)
+                .padding(.bottom, 28)
 
-            Group {
-                sidebarHeading("DESCUBRIR")
-                sidebarItem("Escuchar ahora", icon: "play.circle.fill", key: "Inicio")
-                sidebarItem("Explorar", icon: "square.grid.2x2", key: "Biblioteca")
-                sidebarItem("Radio", icon: "dot.radiowaves.left.and.right", key: "Radio")
-            }
+                Group {
+                    sidebarHeading("DESCUBRIR")
+                    sidebarItem("Escuchar ahora", icon: "play.circle.fill", key: "Inicio")
+                    sidebarItem("Explorar", icon: "square.grid.2x2", key: "Biblioteca")
+                    sidebarItem("Radio", icon: "dot.radiowaves.left.and.right", key: "Radio")
+                }
 
-            Group {
-                sidebarHeading("BIBLIOTECA")
-                    .padding(.top, 25)
-                sidebarItem("Añadido recientemente", icon: "clock", key: "Recientes")
-                sidebarItem("Artistas", icon: "music.mic", key: "Artistas")
-                sidebarItem("Álbumes", icon: "square.stack", key: "Álbumes")
-                sidebarItem("Canciones", icon: "music.note", key: "Canciones")
-            }
+                Group {
+                    sidebarHeading("BIBLIOTECA")
+                        .padding(.top, 25)
+                    sidebarItem("Añadido recientemente", icon: "clock", key: "Recientes")
+                    sidebarItem("Artistas", icon: "music.mic", key: "Artistas")
+                    sidebarItem("Álbumes", icon: "square.stack", key: "Álbumes")
+                    sidebarItem("Canciones", icon: "music.note", key: "Canciones")
+                    sidebarItem("Géneros", icon: "guitars", key: "Géneros")
+                }
 
-            Spacer(minLength: 0)
+            }
         }
         .frame(width: 240)
         .frame(maxHeight: .infinity)

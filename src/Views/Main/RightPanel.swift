@@ -8,50 +8,87 @@ struct RightPanel: View {
     let onSelectPlaylist: (Playlist.ID?) -> Void
     let onRemoveTrack: (String) -> Void
     @State private var showingMenu = false
+    @AppStorage("queueSectionCollapsed") private var queueCollapsed = false
+    @AppStorage("playlistSectionCollapsed") private var playlistCollapsed = false
 
     var body: some View {
         VStack(spacing: 0) {
-            // Ambas mitades piden todo el alto: SwiftUI lo reparte por igual.
-            PlaybackQueueView(player: player, accent: accent, embedded: true)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .clipped()
+            // Como en VS Code: una sección plegada queda reducida a su encabezado
+            // (la cola arriba, la lista abajo) y la otra ocupa el resto.
+            queueHeader
+            if !queueCollapsed {
+                PlaybackQueueView(player: player, accent: accent, embedded: true)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .clipped()
+            }
+            if queueCollapsed && playlistCollapsed {
+                Spacer(minLength: 0)
+            }
             Divider()
-            playlistSection
-                .frame(maxHeight: .infinity, alignment: .top)
-                .clipped()
+            playlistHeader
+            if !playlistCollapsed {
+                playlistSongs
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .clipped()
+            }
         }
         .frame(width: 280)
         .frame(maxHeight: .infinity)
         .background(.ultraThinMaterial)
     }
 
-    private var playlistSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private var queueHeader: some View {
+        HStack(spacing: 8) {
+            Text("Cola de reproducción")
+                .font(.system(size: 15, weight: .semibold))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            if !queueCollapsed && !player.upcomingQueue.isEmpty {
+                Button("Vaciar") { player.clearQueue() }
+                    .controlSize(.small)
+                    .help("Vaciar la cola manual")
+            }
+            collapseButton($queueCollapsed, name: "la cola")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private var playlistHeader: some View {
+        HStack(spacing: 8) {
             Button { showingMenu.toggle() } label: {
                 HStack(spacing: 6) {
-                    Text(player.activePlaylist?.name ?? "Elegir lista")
+                    Text(player.activePlaylist?.name ?? "Biblioteca")
                         .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1)
                     Image(systemName: "chevron.up")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(.secondary)
-                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Cambiar de lista de reproducción")
             .popover(isPresented: $showingMenu, arrowEdge: .top) { playlistMenu }
-            Divider()
-            if let playlist = player.activePlaylist {
-                songs(in: playlist)
-            } else {
-                Text("Elige una lista para ver sus canciones.")
-                    .font(.caption).foregroundColor(.secondary)
-            }
+            Spacer(minLength: 0)
+            collapseButton($playlistCollapsed, name: "la lista")
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func collapseButton(_ collapsed: Binding<Bool>, name: String) -> some View {
+        let title = (collapsed.wrappedValue ? "Mostrar " : "Minimizar ") + name
+        return Button { collapsed.wrappedValue.toggle() } label: {
+            Image(systemName: collapsed.wrappedValue ? "chevron.right" : "chevron.down")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondary)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
     }
 
     private var playlistMenu: some View {
@@ -77,31 +114,33 @@ struct RightPanel: View {
         .frame(width: 250)
     }
 
-    @ViewBuilder
-    private func songs(in playlist: Playlist) -> some View {
+    private var playlistSongs: some View {
+        let playlist = player.activePlaylist
         let byID = Dictionary(player.tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        if playlist.trackPaths.isEmpty {
-            Text("Esta lista está vacía.")
-                .font(.caption).foregroundColor(.secondary)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(playlist.trackPaths, id: \.self) { path in
-                        if let track = byID[path] {
-                            songRow(track)
-                        } else {
-                            Button { onRemoveTrack(path) } label: {
-                                Label("Quitar \(URL(fileURLWithPath: path).lastPathComponent)",
-                                      systemImage: "minus.circle")
-                                    .font(.caption)
-                                    .lineLimit(1)
-                            }
-                            .buttonStyle(.plain)
-                            .help("No está en la biblioteca: \(path)")
+        let paths = playlist?.trackPaths ?? player.tracks.map(\.id)
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                if paths.isEmpty {
+                    Text(playlist == nil ? "La biblioteca está vacía." : "Esta lista está vacía.")
+                        .font(.caption).foregroundColor(.secondary)
+                }
+                ForEach(paths, id: \.self) { path in
+                    if let track = byID[path] {
+                        songRow(track)
+                    } else {
+                        Button { onRemoveTrack(path) } label: {
+                            Label("Quitar \(URL(fileURLWithPath: path).lastPathComponent)",
+                                  systemImage: "minus.circle")
+                                .font(.caption)
+                                .lineLimit(1)
                         }
+                        .buttonStyle(.plain)
+                        .help("No está en la biblioteca: \(path)")
                     }
                 }
             }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
         }
     }
 
@@ -128,7 +167,9 @@ struct RightPanel: View {
         .contextMenu {
             Button("Reproducir a continuación") { player.playNext(track) }
             Button("Añadir a la cola") { player.addToQueue(track) }
-            Button("Quitar de esta lista") { onRemoveTrack(track.id) }
+            if player.activePlaylist != nil {
+                Button("Quitar de esta lista") { onRemoveTrack(track.id) }
+            }
         }
     }
 

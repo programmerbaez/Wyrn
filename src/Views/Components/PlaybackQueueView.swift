@@ -85,6 +85,8 @@ struct PlaybackQueueView: View {
     private var queueContent: some View {
         let automatic = player.automaticUpcomingQueue
         return VStack(alignment: .leading, spacing: 8) {
+            // En el panel lateral el encabezado lo dibuja la sección plegable.
+            if !embedded {
             HStack {
                 Text("Cola de reproducción").font(.system(size: 15, weight: .semibold))
                 Spacer()
@@ -95,6 +97,7 @@ struct PlaybackQueueView: View {
                 }
             }
             Divider()
+            }
             if let current = player.nowPlaying {
                 Text(player.isPlaying ? "En reproducción" : "En pausa")
                     .font(.subheadline.weight(.semibold)).foregroundColor(.secondary)
