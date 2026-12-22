@@ -133,7 +133,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 | `src/Views/Main/ColumnHeader.swift` | Cabeceras de columnas |
 | `src/Views/Main/LibraryBrowserWindow.swift` | Ventana de exploración alfabética de artistas, álbumes y géneros, con imágenes para artistas y álbumes |
 | `src/Views/Main/ContentView.swift` | Vista de biblioteca y reproductor principal |
-| `src/Views/Main/HeaderBar.swift` | Cabecera principal |
+| `src/Views/Main/HeaderBar.swift` | Cabecera principal |\n| `src/Views/Main/HomeDashboardView.swift` | Inicio estilo Apple Music, navegación lateral, álbum destacado, álbumes recientes y listas locales |
 | `src/Views/Main/LyricsPlayerView.swift` | Vista de letras sincronizadas de hasta tres líneas, con lectura directa del motor y navegación independiente del resaltado |
 | `src/Views/Components/PlaybackProgressSlider.swift` | Barra de progreso compartida con previsualización de tiempo bajo el cursor |
 | `src/Views/Main/PlayerBar.swift` | Controles, volumen, progreso y visualizador |
