@@ -103,8 +103,10 @@ struct PlayerBar: View {
             .help("Anterior")
             Button { p.togglePlay() } label: {
                 Image(systemName: p.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 28))
-                    .frame(width: 36, height: 36)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 39, height: 39)
+                    .background(Color(red: 250.0 / 255.0, green: 35.0 / 255.0, blue: 59.0 / 255.0), in: Circle())
             }
             .help(p.isPlaying ? "Pausar" : "Reproducir")
             Button { p.next() } label: {
