@@ -73,7 +73,6 @@ struct ContentView: View {
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
         .background(AccentBackground())
         .background(MainWindowChrome(player: p))
-        .ignoresSafeArea(.container, edges: .top)
         .symbolRenderingMode(.hierarchical)
         .frame(minWidth: 780, idealWidth: 1120, minHeight: 560, idealHeight: 760)
         .onChange(of: p.nowPlaying?.id) { if $0 == nil { showingLyrics = false } }
