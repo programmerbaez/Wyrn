@@ -15,6 +15,8 @@ struct PlayerBar: View {
     @ObservedObject var clock: PlaybackClock
     @ObservedObject var accent: AccentModel
     @Binding var showingLyrics: Bool
+    let showingQueue: Bool
+    let toggleQueue: () -> Void
 
     var body: some View {
         HStack(spacing: 16) {
@@ -137,7 +139,12 @@ struct PlayerBar: View {
             .disabled(p.nowPlaying == nil)
             .help(showingLyrics ? "Ocultar letras" : "Mostrar letras")
             .accessibilityLabel(showingLyrics ? "Ocultar letras" : "Mostrar letras")
-            PlaybackQueueButton(player: p, accent: accent)
+            Button(action: toggleQueue) {
+                PlaybackPanelLabel(title: "Cola", icon: "list.bullet", isPresented: showingQueue)
+            }
+            .buttonStyle(.plain)
+            .help(showingQueue ? "Ocultar cola de reproducción" : "Mostrar cola de reproducción")
+            .accessibilityLabel("Cola de reproducción")
         }
     }
 

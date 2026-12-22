@@ -13,9 +13,8 @@ struct HeaderBar: View {
     @EnvironmentObject var p: Player
     @EnvironmentObject var mini: MiniPlayerController
     let accent: AccentModel
-    let onCreatePlaylist: () -> Void
-    let onRemoveUnavailableTrack: (String) -> Void
-    @State private var showingPlaylists = false
+    let showingPlaylists: Bool
+    let togglePlaylists: () -> Void
     @FocusState private var searching: Bool
     @ObservedObject private var audioOutput = AudioOutputMonitor.shared
 
@@ -93,7 +92,7 @@ struct HeaderBar: View {
 
     private var playlistButton: some View {
         Button {
-            showingPlaylists.toggle()
+            togglePlaylists()
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
@@ -130,75 +129,6 @@ struct HeaderBar: View {
         .help("Elegir biblioteca o lista de reproducción")
         .accessibilityLabel("Listas de reproducción")
         .accessibilityValue(p.activePlaylist?.name ?? "Biblioteca")
-        .popover(isPresented: $showingPlaylists, arrowEdge: .bottom) {
-            playlistPopover
-        }
-    }
-
-    private var playlistPopover: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Listas de reproducción").font(.headline)
-                Spacer()
-                Button("Nueva lista…") {
-                    showingPlaylists = false
-                    onCreatePlaylist()
-                }
-            }
-            Divider()
-            playlistOption("Biblioteca", id: nil)
-            if !p.playlists.isEmpty || !p.unavailablePlaylistPaths.isEmpty {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(p.playlists) { playlist in
-                            playlistOption(playlist.name, id: playlist.id)
-                        }
-                        if !p.unavailablePlaylistPaths.isEmpty {
-                            Divider()
-                            Text("Canciones fuera de la biblioteca")
-                                .font(.caption).foregroundColor(.secondary)
-                            ForEach(p.unavailablePlaylistPaths, id: \.self) { path in
-                                Button {
-                                    showingPlaylists = false
-                                    onRemoveUnavailableTrack(path)
-                                } label: {
-                                    Label("Quitar \(URL(fileURLWithPath: path).lastPathComponent)",
-                                          systemImage: "minus.circle")
-                                        .lineLimit(1)
-                                }
-                                .buttonStyle(.plain)
-                                .help(path)
-                            }
-                        }
-                    }
-                }
-                .frame(maxHeight: 220)
-            }
-        }
-        .padding(16)
-        .frame(width: 325)
-    }
-
-    private func playlistOption(_ title: String, id: Playlist.ID?) -> some View {
-        Button {
-            p.selectPlaylist(id)
-            showingPlaylists = false
-        } label: {
-            HStack {
-                Image(systemName: id == nil ? "music.note.house" : "music.note.list")
-                    .foregroundColor(.secondary)
-                Text(title).lineLimit(1)
-                Spacer()
-                if p.activePlaylistID == id {
-                    Image(systemName: "checkmark")
-                        .foregroundColor(.accentColor)
-                }
-            }
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(title)
     }
 }
 

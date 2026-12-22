@@ -32,22 +32,21 @@ struct LibraryBrowserView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(kind.title).font(.title2.weight(.bold)).lineLimit(1)
-                Spacer(minLength: 0)
-                if kind == .artist {
-                    Toggle("Fotos en línea", isOn: $downloadPhotos)
-                        .help("Busca una foto en páginas oficiales y Wikimedia si falta una imagen local")
+        // Un solo ScrollView: el título queda arriba y se desplaza con la cuadrícula.
+        ScrollView {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(kind.title).font(.title2.weight(.bold)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if kind == .artist {
+                        Toggle("Fotos en línea", isOn: $downloadPhotos)
+                            .help("Busca una foto en páginas oficiales y Wikimedia si falta una imagen local")
+                    }
                 }
-                Button("Quitar filtro") { select(nil) }
-                    .disabled(selection == nil)
-            }
-            .controlSize(.small)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            Divider()
-            ScrollView {
+                .controlSize(.small)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+
                 if entries.isEmpty {
                     VStack(spacing: 9) {
                         Image(systemName: kind == .artist ? "music.mic" : "square.grid.2x2")
@@ -66,12 +65,14 @@ struct LibraryBrowserView: View {
                             card(entry)
                         }
                     }
-                    .padding(20)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 20)
                 }
             }
-            .background(Color(nsColor: .textBackgroundColor))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color(nsColor: .textBackgroundColor))
     }
 
     @ViewBuilder

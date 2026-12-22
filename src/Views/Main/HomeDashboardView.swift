@@ -9,8 +9,6 @@ struct WyrnSidebar: View {
     @Binding var selection: String
     @ObservedObject var player: Player
     @ObservedObject var accent: AccentModel
-    let onCreatePlaylist: () -> Void
-    let onSelectPlaylist: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -42,52 +40,9 @@ struct WyrnSidebar: View {
                 sidebarItem("Artistas", icon: "music.mic", key: "Artistas")
                 sidebarItem("Álbumes", icon: "square.stack", key: "Álbumes")
                 sidebarItem("Canciones", icon: "music.note", key: "Canciones")
-                sidebarItem("Listas", icon: "music.note.list", key: "Listas")
             }
 
-            HStack {
-                sidebarHeading("LISTAS DE REPRODUCCIÓN")
-                Spacer(minLength: 0)
-            }
-            .padding(.top, 25)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(player.playlists) { playlist in
-                        Button { onSelectPlaylist(playlist.id) } label: {
-                            HStack(spacing: 11) {
-                                Image(systemName: "music.note.list")
-                                    .frame(width: 18)
-                                    .foregroundColor(.secondary)
-                                Text(playlist.name)
-                                    .lineLimit(1)
-                                    .foregroundColor(.primary)
-                                Spacer(minLength: 0)
-                            }
-                            .font(.system(size: 12.5))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .contentShape(RoundedRectangle(cornerRadius: 8))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 10)
-            }
-
-            Button(action: onCreatePlaylist) {
-                Label("Nueva lista", systemImage: "plus")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundColor(accent.shown.color)
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(accent.shown.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 18)
+            Spacer(minLength: 0)
         }
         .frame(width: 240)
         .frame(maxHeight: .infinity)

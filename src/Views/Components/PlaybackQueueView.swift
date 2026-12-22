@@ -52,6 +52,8 @@ struct PlaybackPanelLabel: View {
 struct PlaybackQueueView: View {
     @ObservedObject var player: Player
     @ObservedObject var accent: AccentModel
+    /// En el panel lateral las listas ocupan todo el alto disponible.
+    var embedded = false
     private let artworkSize: CGFloat = 36
     private let rowPadding: CGFloat = 4
     private let rowSpacing: CGFloat = 2
@@ -100,7 +102,7 @@ struct PlaybackQueueView: View {
                         }
                     }
                 }
-                .frame(maxHeight: listHeight(player.upcomingQueue.count, limit: 180))
+                .frame(maxHeight: listHeight(player.upcomingQueue.count, limit: embedded ? .infinity : 180))
                 Divider()
             }
             HStack(spacing: 4) {
@@ -121,11 +123,11 @@ struct PlaybackQueueView: View {
                         }
                     }
                 }
-                .frame(maxHeight: listHeight(automatic.count, limit: 310))
+                .frame(maxHeight: listHeight(automatic.count, limit: embedded ? .infinity : 310))
             }
         }
         .padding(16)
-        .frame(width: 370)
+        .frame(width: embedded ? 280 : 370)
     }
 
     private func queueRow(_ track: Track, index: Int?, current: Bool) -> some View {

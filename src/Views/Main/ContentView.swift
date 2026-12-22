@@ -22,22 +22,21 @@ struct ContentView: View {
     @State private var selectedSection = "Inicio"
     @State private var showingGroupTracks = false
     @State private var metadataTrack: Track?
+    @State private var showingRightPanel = false
+    @State private var rightTab = RightPanelTab.queue
 
     var body: some View {
         VStack(spacing: 0) {
-            HeaderBar(accent: accent, onCreatePlaylist: beginPlaylistCreation) { path in
-                editPlaylist { try p.removeFromActivePlaylist(path: path) }
-            }
+            HeaderBar(accent: accent, showingPlaylists: showingRightPanel && rightTab == .playlists,
+                      togglePlaylists: { toggleRightPanel(.playlists) })
             Divider()
-            PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics)
+            PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics,
+                      showingQueue: showingRightPanel && rightTab == .queue,
+                      toggleQueue: { toggleRightPanel(.queue) })
             Divider()
 
             HStack(spacing: 0) {
-                WyrnSidebar(selection: $selectedSection, player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation) { playlistID in
-                    p.selectPlaylist(playlistID)
-                    selectedSection = "Biblioteca"
-                    showingLyrics = false
-                }
+                WyrnSidebar(selection: $selectedSection, player: p, accent: accent)
                 Divider()
                 Group {
                     if showingLyrics, let track = p.nowPlaying {
@@ -75,6 +74,14 @@ struct ContentView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showingRightPanel {
+                    Divider()
+                    RightPanel(player: p, accent: accent, tab: $rightTab,
+                               onCreatePlaylist: beginPlaylistCreation,
+                               onSelectPlaylist: openPlaylist) { path in
+                        editPlaylist { try p.removeFromActivePlaylist(path: path) }
+                    }
+                }
             }
         }
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
@@ -83,11 +90,11 @@ struct ContentView: View {
         .symbolRenderingMode(.hierarchical)
         .frame(minWidth: 780, idealWidth: 1120, minHeight: 560, idealHeight: 760)
         .onChange(of: p.nowPlaying?.id) { if $0 == nil { showingLyrics = false } }
-        .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false; selectedSection = "Biblioteca" } }
+        .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false; showLibraryResults() } }
         .onChange(of: p.activePlaylistID) { _ in
             showingLyrics = false
         }
-        .onChange(of: p.query) { _ in showingLyrics = false; selectedSection = "Biblioteca" }
+        .onChange(of: p.query) { _ in showingLyrics = false; showLibraryResults() }
         .onChange(of: selectedSection) { section in
             switch section {
             case "Artistas", "Álbumes", "Géneros":
@@ -136,6 +143,22 @@ struct ContentView: View {
         selectedSection = kind.title
     }
 
+    private func toggleRightPanel(_ tab: RightPanelTab) {
+        showingRightPanel = !(showingRightPanel && rightTab == tab)
+        rightTab = tab
+    }
+
+    private func openPlaylist(_ id: Playlist.ID?) {
+        showingLyrics = false
+        p.selectPlaylist(id)
+        selectedSection = id == nil ? "Biblioteca" : "Lista"
+    }
+
+    private func showLibraryResults() {
+        if p.activePlaylistID == nil { selectedSection = "Biblioteca" }
+        else { selectedSection = "Lista" }
+    }
+
     private func beginPlaylistCreation() {
         playlistName = ""
         creationError = nil
@@ -169,6 +192,7 @@ struct ContentView: View {
         do {
             try p.createPlaylist(named: playlistName)
             creatingPlaylist = false
+            selectedSection = "Lista"
         } catch {
             creationError = error.localizedDescription
         }
@@ -191,7 +215,7 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 360)
             }
-            Button("Volver a la biblioteca") { p.selectPlaylist(nil) }
+            Button("Volver a la biblioteca") { openPlaylist(nil) }
                 .padding(.top, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
