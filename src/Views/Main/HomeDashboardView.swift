@@ -156,6 +156,8 @@ struct WyrnHomeView: View {
                                     accent.shown.color.opacity(0.62),
                                     accent.shown.color.opacity(0.88)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
+            // Mantiene legible el texto blanco aunque el acento sea claro.
+            Color.black.opacity(0.45)
             HStack(spacing: 25) {
                 if let track = album.firstTrack {
                     ArtworkView(url: track.url, size: 174, large: true, corner: 14,
@@ -182,7 +184,7 @@ struct WyrnHomeView: View {
                         Button { play(album) } label: {
                             Label("Reproducir", systemImage: "play.fill")
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.white)
+                                .foregroundColor(accent.shown.onColor)
                                 .padding(.horizontal, 17)
                                 .padding(.vertical, 10)
                                 .background(accent.shown.color, in: Capsule())

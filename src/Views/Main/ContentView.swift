@@ -87,6 +87,7 @@ struct ContentView: View {
         .background(AccentBackground())
         .background(MainWindowChrome(player: p))
         .symbolRenderingMode(.hierarchical)
+        .appAccent(accent)
         .frame(minWidth: 780, idealWidth: 1120, minHeight: 560, idealHeight: 760)
         .onChange(of: p.nowPlaying?.id) { if $0 == nil { showingLyrics = false } }
         .onChange(of: p.scrollRequest) { if $0?.revealLibrary == true { showingLyrics = false; showLibraryResults() } }

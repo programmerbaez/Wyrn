@@ -106,7 +106,7 @@ struct PlayerBar: View {
             Button { p.togglePlay() } label: {
                 Image(systemName: p.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(accent.shown.onColor)
                     .frame(width: 39, height: 39)
                     .background(accent.shown.color, in: Circle())
             }

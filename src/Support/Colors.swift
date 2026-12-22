@@ -48,6 +48,32 @@ struct RGB: Equatable {
 
     var color: Color { Color(.sRGB, red: r, green: g, blue: b, opacity: 1) }
 
+    /// Luminancia relativa (WCAG), de 0 (negro) a 1 (blanco).
+    var luminance: Double {
+        func lin(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+
+    /// Aclara (tema oscuro) u oscurece (tema claro) hasta lograr contraste 4.5:1
+    /// con un fondo de referencia, conservando el tono.
+    func legible(dark: Bool) -> RGB {
+        let surface = dark ? 0.035 : 0.80
+        let goal: Double = dark ? 1 : 0
+        var c = self
+        for _ in 0..<40 {
+            let l = c.luminance
+            if (max(l, surface) + 0.05) / (min(l, surface) + 0.05) >= 4.5,
+               dark == (l > surface) { break }
+            c = RGB(r: c.r + (goal - c.r) * 0.08,
+                    g: c.g + (goal - c.g) * 0.08,
+                    b: c.b + (goal - c.b) * 0.08)
+        }
+        return c
+    }
+
+    /// Color para iconos y texto colocados encima del acento.
+    var onColor: Color { luminance > 0.179 ? .black : .white }
+
     static func mix(_ from: RGB, _ to: RGB, _ t: Double) -> RGB {
         func lin(_ v: Double) -> Double { pow(max(v, 0), 2.2) }
         func gam(_ v: Double) -> Double { pow(max(v, 0), 1 / 2.2) }

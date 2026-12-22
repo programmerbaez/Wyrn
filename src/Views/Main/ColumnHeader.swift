@@ -33,7 +33,7 @@ struct ColumnHeader: View {
     private func browserButton(_ title: String, _ kind: LibraryGroup.Kind, sortKey: SortKey) -> some View {
         Button { openBrowser(kind) } label: {
             HStack(spacing: 4) {
-                Text(title)
+                Text(title).lineLimit(1).minimumScaleFactor(0.8)
                 if p.sortKey == sortKey {
                     sortIndicator
                 } else {

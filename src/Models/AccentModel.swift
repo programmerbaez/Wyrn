@@ -160,16 +160,17 @@ final class AccentModel: ObservableObject {
     }
 
     static func compute(mode: AccentMode, hex: String, dominant: NSColor?, dark: Bool) -> RGB {
-        let sys = RGB(NSColor.controlAccentColor)
+        // Todos los modos (sistema, carátula y color único) se ajustan al fondo.
+        let sys = RGB(NSColor.controlAccentColor).legible(dark: dark)
         switch mode {
         case .system:
             return sys
         case .custom:
-            if let c = NSColor(hex: hex) { return RGB(c) }
+            if let c = NSColor(hex: hex) { return RGB(c).legible(dark: dark) }
             return sys
         case .artwork:
             guard let d = dominant else { return sys }
-            return RGB(adjust(d, dark: dark))
+            return RGB(adjust(d, dark: dark)).legible(dark: dark)
         }
     }
 
