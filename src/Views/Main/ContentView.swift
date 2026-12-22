@@ -82,6 +82,21 @@ struct ContentView: View {
             libraryBrowser.close()
         }
         .onChange(of: p.query) { _ in showingLyrics = false; selectedSection = "Biblioteca" }
+        .onChange(of: selectedSection) { section in
+            switch section {
+            case "Artistas":
+                libraryBrowser.show(.artist, player: p)
+                selectedSection = "Biblioteca"
+            case "Álbumes":
+                libraryBrowser.show(.album, player: p)
+                selectedSection = "Biblioteca"
+            case "Biblioteca", "Canciones", "Recientes", "Listas":
+                p.selectPlaylist(nil)
+                p.setLibraryFilter(nil)
+            default:
+                break
+            }
+        }
         .onChange(of: p.folderURL) { _ in libraryBrowser.close() }
         .onChange(of: p.libraryFilter) { _ in showingLyrics = false }
         .sheet(isPresented: $creatingPlaylist) { playlistForm }
