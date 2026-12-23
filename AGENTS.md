@@ -88,6 +88,7 @@ src/
 assets/dragonicon.png                Icono fuente oficial
 resources/es.lproj/              Localización española
 build.sh                         Compilación del .app
+build-compact.sh                 ZIP y SHA-256 de la app ya compilada
 ```
 
 **Ejes de dependencia:**
@@ -234,7 +235,7 @@ chmod +x build.sh
 ### Actualizaciones desde GitHub
 
 - Consulta `programmerbaez/Wyrn` y conserva los nombres históricos de instalador y el identificador `com.local.musicalocal`.
-- Adjunta el ZIP generado por `build.sh` a la publicación estable. El actualizador exige tamaño y SHA-256 de GitHub, extracción segura, identidad y una firma válida.
+- `build.sh` solo compila. Adjunta el ZIP generado por `build-compact.sh` a la publicación estable. El actualizador exige tamaño y SHA-256 de GitHub, extracción segura, identidad y una firma válida.
 - Prepara la actualización para instalarla manualmente y conserva el paquete en ejecución. Ejecuta `bash tests/check-updates.sh` al cambiar el flujo.
 
 ### DMG

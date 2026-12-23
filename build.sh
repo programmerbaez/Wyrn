@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Wyrm — compilación modular sin proyecto de Xcode (macOS 12+).
+# Solo genera la app de prueba. Para el ZIP de publicación: ./build-compact.sh
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -8,10 +9,7 @@ APP_NAME="Wyrm.app"
 RELEASE_DIR="$ROOT/release"
 OUTPUT_DIR="$RELEASE_DIR/app"
 OUTPUT_APP="$OUTPUT_DIR/$APP_NAME"
-ZIP_DIR="$RELEASE_DIR/zip"
 RELEASE_VERSION="2.1.2"
-ZIP_NAME="Wyrm V$RELEASE_VERSION.zip"
-OUTPUT_ZIP="$ZIP_DIR/$ZIP_NAME"
 PUBLISH_LOCK=""
 LOG_DIR="$ROOT/logs"
 mkdir -p "$LOG_DIR"
@@ -74,7 +72,7 @@ while IFS= read -r -d '' file; do SOURCES+=("$file"); done < <(find "$ROOT/src" 
 step 20 "Fuentes encontradas: ${#SOURCES[@]} archivos Swift"
 
 # Se construye fuera de la aplicación publicada para no dañarla si swiftc falla.
-mkdir -p "$OUTPUT_DIR" "$ZIP_DIR"
+mkdir -p "$OUTPUT_DIR"
 TMP_DIR="$(mktemp -d "$RELEASE_DIR/.build.XXXXXXXX")"
 STAGED_APP="$TMP_DIR/$APP_NAME"
 BIN="$STAGED_APP/Contents/MacOS/Wyrm"
@@ -150,33 +148,22 @@ codesign --force --deep --sign - "$STAGED_APP" 2>&1 | tee -a "$LOG_FILE" "$HISTO
 codesign --verify --deep --strict "$STAGED_APP" 2>&1 | tee -a "$LOG_FILE" "$HISTORY"
 step 95 "Aplicación, plist y firma validados"
 
-STAGED_ZIP="$TMP_DIR/$ZIP_NAME"
-ditto -c -k --sequesterRsrc --keepParent "$STAGED_APP" "$STAGED_ZIP"
-[[ -s "$STAGED_ZIP" ]]
-
-# Serializar el reemplazo y conservar la app previa hasta publicar el ZIP.
-mkdir "$RELEASE_DIR/.publish-lock" || { log '[ERROR] Otra publicación está en curso.'; false; }
+# Serializar el reemplazo y conservar la app previa si no se puede sustituir.
+mkdir "$RELEASE_DIR/.publish-lock" || { log '[ERROR] Otra compilación está en curso.'; false; }
 PUBLISH_LOCK="$RELEASE_DIR/.publish-lock"
-[[ ! -d "$OUTPUT_ZIP" ]] || { log "[ERROR] La ruta del ZIP es un directorio: $OUTPUT_ZIP"; false; }
 OLD_APP="$TMP_DIR/old-$APP_NAME"
 if [[ -e "$OUTPUT_APP" ]]; then mv "$OUTPUT_APP" "$OLD_APP"; fi
-if mv "$STAGED_APP" "$OUTPUT_APP"; then
-    if mv -f "$STAGED_ZIP" "$OUTPUT_ZIP"; then
-        step 100 "Compilación y empaquetado finalizados correctamente"
-    else
-        mv "$OUTPUT_APP" "$STAGED_APP" || { TMP_DIR=""; log "[ERROR] Respaldo de la app: $OLD_APP"; false; }
-    fi
-fi
-if [[ "$PERCENT" != 100 ]]; then
+if ! mv "$STAGED_APP" "$OUTPUT_APP"; then
     if [[ -e "$OLD_APP" ]]; then
         mv "$OLD_APP" "$OUTPUT_APP" || { TMP_DIR=""; log "[ERROR] Respaldo de la app: $OLD_APP"; false; }
     fi
-    log '[ERROR] No se pudo publicar la app y el ZIP.'
+    log '[ERROR] No se pudo publicar la app.'
     false
 fi
+step 100 "Compilación finalizada correctamente"
 log "Salida: $OUTPUT_APP"
-log "ZIP: $OUTPUT_ZIP"
 log "Abrir: open \"$OUTPUT_APP\""
+log "Para publicar, cuando la hayas probado: ./build-compact.sh"
 log "Registro: $LOG_FILE"
 log "Fin: $(date '+%Y-%m-%d %H:%M:%S %z')"
 log "============================================================"

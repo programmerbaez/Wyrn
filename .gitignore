@@ -13,4 +13,5 @@ dist/
 /release/.build.*/
 /release/.publish-lock/
 /release/zip/*.zip
+/release/zip/*.sha256
 /releases/zip/*.zip

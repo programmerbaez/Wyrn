@@ -98,7 +98,7 @@ open release/app/Wyrm.app
 
 Wyrm conserva el identificador `com.local.musicalocal` y el directorio `~/Library/Application Support/MusicaLocal/` para reutilizar las preferencias y los datos existentes.
 
-El build publica la aplicación en `release/app/Wyrm.app` y una copia comprimida en `release/zip/Wyrm V2.1.2.zip`. Cada compilación exitosa reemplaza ambas salidas.
+`./build.sh` solo genera la aplicación de prueba en `release/app/Wyrm.app`. Cuando la hayas probado y vayas a publicarla, `./build-compact.sh` crea, sin recompilar, `release/zip/Wyrm V2.1.2.zip` y su huella `.sha256`.
 
 Después de compilar, `./build-dmg.sh` genera `dist/Wyrm-2.1.2.dmg` para instalación manual.
 
@@ -114,7 +114,7 @@ Para completar la instalación:
 2. Cierra Wyrm y guarda una copia de la aplicación actual en otra carpeta. Copia la aplicación verificada a la ubicación donde estaba instalada la anterior.
 3. Abre la versión nueva. Si falla, ciérrala, retira el paquete nuevo y vuelve a copiar el respaldo a la ubicación anterior. Tus datos y preferencias siguen en `~/Library/Application Support/MusicaLocal/`.
 
-Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `V2.1.2`. Adjunta **el ZIP de `release/zip/` generado por el build** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V2.1.2.zip` como `Wyrm.V2.1.2.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
+Para publicar, fija `RELEASE_VERSION` en `build.sh` y usa una etiqueta equivalente, por ejemplo `V2.1.2`. Adjunta **el ZIP de `release/zip/` generado por `build-compact.sh`** a la [publicación oficial en GitHub](https://github.com/programmerbaez/Wyrn/releases). Verifica que el adjunto contenga `Wyrm.app` y que GitHub informe el estado `uploaded`, su tamaño y la huella `sha256:`. El actualizador reconoce tanto `Wyrm V2.1.2.zip` como `Wyrm.V2.1.2.zip` y nombres de instaladores heredados como `MusicaLocal-v1.0.zip`. El ZIP automático de código fuente, un parche o un DMG por sí solo no habilitan la actualización desde la app.
 
 En macOS, ejecuta `bash tests/check-updates.sh` para comprobar la selección de publicaciones simuladas, las huellas y la preparación de paquetes sintéticos sin conexión a la red.
 

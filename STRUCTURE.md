@@ -79,6 +79,7 @@ MusicaLocal_2.1.2/
 ├── tests/check-updates.sh
 ├── .gitignore
 ├── build.sh
+├── build-compact.sh
 ├── LICENSE.md
 ├── MusicaLocal.swift
 ├── PRIVACIDAD.md
@@ -86,7 +87,7 @@ MusicaLocal_2.1.2/
 └── TERMINOS_Y_CONDICIONES.md
 ```
 
-Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wyrm V2.1.2.zip`** como salidas locales del build.
+Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** como salidas locales del build. `build-compact.sh` crea después **`release/zip/Wyrm V2.1.2.zip`** y su `.sha256`.
 
 ## 2. Responsabilidad de los módulos
 

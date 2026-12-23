@@ -22,7 +22,7 @@ enum UpdateChecks {
             let local = URL(fileURLWithPath: CommandLine.arguments[4])
             let directory = try UpdateInstaller.prepareDownloadedArchive(local, archive: archive(for: local))
             try FileManager.default.removeItem(at: directory)
-            print("ZIP local de build.sh: extracción, identidad y firma verificadas.")
+            print("ZIP local de build-compact.sh: extracción, identidad y firma verificadas.")
         }
         print("Pruebas de actualizaciones correctas.")
     }
