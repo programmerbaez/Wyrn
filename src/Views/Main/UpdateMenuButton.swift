@@ -8,7 +8,7 @@ struct UpdateMenuButton: View {
         Button {
             isPresented.toggle()
         } label: {
-            Image(systemName: "arrow.triangle.2.circlepath")
+            Image(systemName: "bell")
                 .font(.system(size: 15))
                 .foregroundColor(.primary)
                 .frame(width: 28, height: 28)

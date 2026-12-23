@@ -138,9 +138,9 @@ struct WyrnHomeView: View {
                     } else {
                         emptyWelcome
                     }
-                    recommendedAlbums(Array(picks.dropFirst()), compact: compact)
-                    recommendedSongs(compact: compact)
+                    recentSection(fallback: Array(picks.dropFirst()), compact: compact)
                     playlistSection(compact: compact)
+                    recommendedSongs(compact: compact)
                 }
                 .padding(.horizontal, compact ? 20 : 34)
                 .padding(.top, compact ? 22 : 30)
@@ -148,7 +148,6 @@ struct WyrnHomeView: View {
                 .frame(maxWidth: 1120, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
-            .background(Color(nsColor: .windowBackgroundColor))
         }
     }
 
@@ -269,6 +268,35 @@ struct WyrnHomeView: View {
                         }
                     }
                     .padding(.bottom, 2)
+                }
+            }
+        }
+    }
+
+    /// Últimos 6 álbumes escuchados en esta sesión; sin historial, recomendaciones.
+    private func recentSection(fallback: [AlbumCard], compact: Bool) -> some View {
+        let all = albums
+        var recent: [AlbumCard] = []
+        for id in player.history.reversed() where recent.count < 6 {
+            if let album = all.first(where: { $0.tracks.contains { $0.id == id } }),
+               !recent.contains(where: { $0.id == album.id }) {
+                recent.append(album)
+            }
+        }
+        return Group {
+            if recent.isEmpty {
+                recommendedAlbums(fallback, compact: compact)
+            } else {
+                VStack(alignment: .leading, spacing: 15) {
+                    Text("Reproducido recientemente").font(.title2.weight(.bold))
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 17) {
+                            ForEach(recent) { album in
+                                albumTile(album, compact: compact)
+                                    .frame(width: compact ? 126 : 138, alignment: .leading)
+                            }
+                        }
+                    }
                 }
             }
         }

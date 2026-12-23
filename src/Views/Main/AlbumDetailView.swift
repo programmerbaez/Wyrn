@@ -21,7 +21,6 @@ struct AlbumDetailView: View {
             .padding(20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Color(nsColor: .textBackgroundColor))
     }
 
     private var header: some View {

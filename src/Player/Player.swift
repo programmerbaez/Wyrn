@@ -149,7 +149,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private let libraryCacheWriteQueue = DispatchQueue(label: "musicalocal.library-cache", qos: .utility)
     private var failures = 0
     @Published private(set) var upcomingQueue: [Track] = []
-    private var history: [String] = []
+    private(set) var history: [String] = []
     private var shufflePlayed = Set<String>()
     /// Orden aleatorio ya decidido: la cola visual y el botón Siguiente consumen la misma secuencia.
     @Published private(set) var shufflePlan: [Track] = []
