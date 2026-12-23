@@ -173,21 +173,31 @@ struct SettingsView: View {
                 accentDetail
             }
             Divider()
-            preference("Fondo") {
-                Toggle("Usar un fondo translúcido", isOn: $translucentBackground)
-                    .toggleStyle(.checkbox)
-                Text("Se aplica a la ventana principal y a los dos minirreproductores.")
-                    .font(.footnote).foregroundColor(.secondary)
-            }
-            Divider()
-            preference("Columnas") {
-                ForEach(TrackColumn.allCases) { column in
-                    Toggle(column.label, isOn: columnBinding(column))
+            // Fondo a la izquierda y columnas a la derecha, para aprovechar el ancho.
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Fondo").font(.headline)
+                    Toggle("Usar un fondo translúcido", isOn: $translucentBackground)
                         .toggleStyle(.checkbox)
+                    Text("Se aplica a la ventana principal y a los dos minirreproductores.")
+                        .font(.footnote).foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Elige qué información se muestra en la lista de canciones. El título siempre está visible.")
-                    .font(.footnote).foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Columnas").font(.headline)
+                    ForEach(TrackColumn.allCases) { column in
+                        Toggle(column.label, isOn: columnBinding(column))
+                            .toggleStyle(.checkbox)
+                    }
+                    Text("Información visible en la lista de canciones. El título siempre se muestra.")
+                        .font(.footnote).foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

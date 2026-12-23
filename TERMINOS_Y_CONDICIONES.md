@@ -3,7 +3,7 @@
 **Versión del documento:** 1.0  
 **Última revisión:** 24 de noviembre de 2026  
 **Desarrollador:** Andrés Báez  
-**Aplicación:** Wyrm 1.0 para macOS
+**Aplicación:** Wyrm 2.1.2 para macOS
 
 ## 1. Descripción del producto
 
