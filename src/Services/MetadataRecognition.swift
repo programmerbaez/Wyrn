@@ -147,7 +147,24 @@ actor OnlineMusicIdentification: MusicIdentifying {
         }
     }
 
+    /// MusicBrainz responde 503 (o 429) si está saturado o se supera una petición por segundo:
+    /// se reintenta hasta dos veces, respetando la espera que pida el servidor.
     private func fetch(_ original: URLRequest, limit: Int, interval: UInt64 = 0, cover: Bool = false) async throws -> Data {
+        var attempt = 1
+        while true {
+            do {
+                return try await fetchOnce(original, limit: limit, interval: interval, cover: cover)
+            } catch let error as HTTPFailure where (error.status == 503 || error.status == 429) && attempt < 3 {
+                // Una espera larga no se aguarda en segundo plano: se informa el error.
+                let now = DispatchTime.now().uptimeNanoseconds
+                let allowed = nextRequest[original.url?.host ?? ""] ?? now
+                if allowed > now + 15_000_000_000 { throw error }
+                attempt += 1
+            }
+        }
+    }
+
+    private func fetchOnce(_ original: URLRequest, limit: Int, interval: UInt64, cover: Bool) async throws -> Data {
         if let transport = transport { return try await transport(original, limit, cover) }
 
         let host = original.url?.host ?? ""
@@ -158,7 +175,7 @@ actor OnlineMusicIdentification: MusicIdentifying {
         try Task.checkCancellation()
         var request = original
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.1.2"
-        request.setValue("Wyrm/\(version) (macOS metadata editor; https://github.com/programmerbaez/MusicaLocal)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Wyrm/\(version) (macOS metadata editor; https://github.com/programmerbaez/Wyrn)", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 18
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForResource = 30
@@ -194,7 +211,11 @@ actor OnlineMusicIdentification: MusicIdentifying {
 
 struct HTTPFailure: LocalizedError {
     let status: Int
-    var errorDescription: String? { "El servicio respondió con HTTP \(status). Inténtalo de nuevo más tarde." }
+    var errorDescription: String? {
+        status == 503 || status == 429
+            ? "El servicio está saturado (HTTP \(status)). Espera un momento y pulsa «Buscar nuevamente»."
+            : "El servicio respondió con HTTP \(status). Inténtalo de nuevo más tarde."
+    }
 }
 
 private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
