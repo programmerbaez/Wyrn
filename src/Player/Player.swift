@@ -44,6 +44,39 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     var activePlaylist: Playlist? { playlists.first { $0.id == activePlaylistID } }
 
+    /// Mientras suena un álbum, la secuencia son solo sus canciones, se navegue donde se navegue.
+    @Published private(set) var playingAlbum: Album?
+    private var sequence: [Track] { playingAlbum?.tracks ?? visible }
+
+    func playAlbum(_ album: Album, startingAt track: Track? = nil) {
+        guard let first = track ?? (shuffle ? album.tracks.randomElement() : album.tracks.first) else { return }
+        playingAlbum = album
+        shufflePlayed = [first.id]
+        rebuildShufflePlan()
+        play(first)
+    }
+
+    func endAlbumPlayback() {
+        guard playingAlbum != nil else { return }
+        playingAlbum = nil
+        shufflePlayed = nowPlaying.map { [$0.id] } ?? []
+        rebuildShufflePlan()
+    }
+
+    /// Reproducción elegida desde la biblioteca o una lista: abandona el álbum.
+    func playFromLibrary(_ track: Track) {
+        endAlbumPlayback()
+        play(track)
+    }
+
+    /// Posición en la secuencia; si suena algo ajeno (cola manual), la última posición conocida.
+    private func sequenceIndex(in list: [Track]) -> Int? {
+        guard let current = nowPlaying else { return nil }
+        if let index = list.firstIndex(where: { $0.id == current.id }) { return index }
+        guard playingAlbum != nil else { return nil }
+        return history.reversed().lazy.compactMap { id in list.firstIndex { $0.id == id } }.first
+    }
+
     @Published var selectedID: String?
     @Published private(set) var scrollRequest: ScrollRequest?
 
@@ -195,6 +228,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func resetLibraryForSetup() {
         stopPlayback()
         _ = bumpGeneration()
+        playingAlbum = nil
         libraryFilter = nil
         folderURL = nil
         folderName = ""
@@ -232,6 +266,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func loadFolder(_ url: URL, useCache: Bool = true) {
         stopPlayback()
         let g = bumpGeneration()
+        playingAlbum = nil
         libraryFilter = nil
         folderURL = url
         SettingsStore.shared.scheduleSave()
@@ -479,6 +514,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             refreshAlbumArtwork()
             upcomingQueue = upcomingQueue.map { $0.id == updated.id ? updated : $0 }
             shufflePlan = shufflePlan.map { $0.id == updated.id ? updated : $0 }
+            playingAlbum?.tracks = playingAlbum?.tracks.map { $0.id == updated.id ? updated : $0 } ?? []
             saveCache()
         }
         metadataWriteURL = nil
@@ -502,7 +538,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         libraryFilter = nil
         activePlaylistID = id
         selectedID = nil
-        shufflePlayed = nowPlaying.map { [$0.id] } ?? []
+        if playingAlbum == nil { shufflePlayed = nowPlaying.map { [$0.id] } ?? [] }
         rebuildVisible(resetShuffle: true)
     }
 
@@ -659,10 +695,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
 
         guard !list.elementsEqual(visible, by: Self.sameTrackContent) else {
-            if resetShuffle { rebuildShufflePlan() }
+            if resetShuffle && playingAlbum == nil { rebuildShufflePlan() }
             return
         }
         visible = list
+        if playingAlbum != nil { return }
         let ids = Set(list.map { $0.id })
         if resetShuffle || ids != shufflePlanIDs {
             rebuildShufflePlan()
@@ -724,7 +761,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func playSelected() {
         guard let sel = selectedID, let t = visible.first(where: { $0.id == sel }) else { return }
-        play(t)
+        playFromLibrary(t)
     }
 
     func selectFirstIfNeeded() {
@@ -809,12 +846,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Plan estable generado una vez, no en cada render de SwiftUI.
     private func rebuildShufflePlan() {
-        shufflePlanIDs = Set(visible.map { $0.id })
+        shufflePlanIDs = Set(sequence.map { $0.id })
         guard shuffle else {
             shufflePlan = []
             return
         }
-        shufflePlan = visible.filter {
+        shufflePlan = sequence.filter {
             $0.id != nowPlaying?.id && !shufflePlayed.contains($0.id)
         }.shuffled()
     }
@@ -822,16 +859,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Secuencia automática visible. El historial manual tiene prioridad, pero nunca
     /// modifica la secuencia futura hasta que realmente empieza a sonar una canción.
     var automaticUpcomingQueue: [Track] {
-        let list = visible
+        let list = sequence
         guard !list.isEmpty else { return [] }
         if repeatMode == .one, let current = nowPlaying { return [current] }
         if shuffle {
             // Cuando no quedan pistas, no se inventa un sorteo distinto al reproducir.
             return shufflePlan
         }
-        let index = nowPlaying.flatMap { current in
-            list.firstIndex(where: { $0.id == current.id })
-        } ?? -1
+        let index = sequenceIndex(in: list) ?? -1
         let tail = Array(list.dropFirst(index + 1))
         if repeatMode == .all && index >= 0 {
             return tail + Array(list.prefix(index + 1))
@@ -991,7 +1026,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Avanza a la siguiente canción. `auto` indica que la pista terminó sola:
     /// en ese caso se respeta el modo Repetir (canción / lista / desactivado).
     func next(auto: Bool = false) {
-        let list = visible
+        let list = sequence
 
         // Una cola explícita tiene prioridad sobre la biblioteca y los modos de repetición.
         if !upcomingQueue.isEmpty {
@@ -1027,7 +1062,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             return
         }
 
-        let idx = nowPlaying.flatMap { cur in list.firstIndex { $0.id == cur.id } } ?? -1
+        let idx = sequenceIndex(in: list) ?? -1
         if auto && repeatMode == .off && idx >= 0 && idx + 1 >= list.count {
             finishQueue()
             return
@@ -1037,7 +1072,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     func previous() {
-        let list = visible
+        let list = sequence
         guard !list.isEmpty else { return }
 
         if currentPosition > 3 {
@@ -1046,13 +1081,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
 
         if shuffle {
-            let candidates = activePlaylistID == nil ? tracks : list
+            let candidates = activePlaylistID == nil && playingAlbum == nil ? tracks : list
             while let id = history.popLast() {
                 if let t = candidates.first(where: { $0.id == id }) {
                     let forward = nowPlaying
                     play(t, recordHistory: false)
                     if let forward = forward, forward.id != t.id,
-                       activePlaylistID == nil || list.contains(forward) {
+                       (activePlaylistID == nil && playingAlbum == nil) || list.contains(forward) {
                         shufflePlan.removeAll { $0.id == forward.id }
                         shufflePlan.insert(forward, at: 0)
                     }
@@ -1064,7 +1099,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             return
         }
 
-        let idx = nowPlaying.flatMap { cur in list.firstIndex { $0.id == cur.id } } ?? 0
+        let idx = sequenceIndex(in: list) ?? 0
         play(list[(idx - 1 + list.count) % list.count])
         revealCurrent(revealLibrary: false)
     }

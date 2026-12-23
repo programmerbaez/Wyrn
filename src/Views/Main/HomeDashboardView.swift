@@ -89,6 +89,7 @@ struct WyrnHomeView: View {
     @ObservedObject var player: Player
     @ObservedObject var accent: AccentModel
     let onCreatePlaylist: () -> Void
+    let onOpenAlbum: (Album) -> Void
 
     private struct AlbumCard: Identifiable {
         let id: String
@@ -263,7 +264,9 @@ struct WyrnHomeView: View {
     }
 
     private func albumTile(_ album: AlbumCard, compact: Bool) -> some View {
-        Button { play(album) } label: {
+        Button {
+            onOpenAlbum(Album(title: album.title, artist: album.artist, tracks: album.tracks))
+        } label: {
             VStack(alignment: .leading, spacing: 7) {
                 if let track = album.firstTrack {
                     ArtworkView(url: track.url, size: 126, large: false, corner: 11,
@@ -282,7 +285,7 @@ struct WyrnHomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Reproducir \(album.title)")
+        .help("Abrir \(album.title)")
     }
 
     private func playlistSection(compact: Bool) -> some View {
@@ -306,7 +309,7 @@ struct WyrnHomeView: View {
         let first = playlist.trackPaths.lazy.compactMap { path in player.tracks.first { $0.id == path } }.first
         return Button {
             player.selectPlaylist(playlist.id)
-            if let track = first { player.play(track) }
+            if let track = first { player.playFromLibrary(track) }
         } label: {
             HStack(spacing: 13) {
                 if let track = first {
@@ -342,7 +345,6 @@ struct WyrnHomeView: View {
     }
 
     private func play(_ album: AlbumCard) {
-        guard let track = album.firstTrack else { return }
-        player.play(track)
+        player.playAlbum(Album(title: album.title, artist: album.artist, tracks: album.tracks))
     }
 }

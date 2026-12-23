@@ -60,7 +60,7 @@ struct RightPanel: View {
         HStack(spacing: 8) {
             Button { showingMenu.toggle() } label: {
                 HStack(spacing: 6) {
-                    Text(player.activePlaylist?.name ?? "Biblioteca")
+                    Text(player.playingAlbum?.title ?? player.activePlaylist?.name ?? "Biblioteca")
                         .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1)
                     Image(systemName: "chevron.up")
@@ -117,9 +117,10 @@ struct RightPanel: View {
     }
 
     private var playlistSongs: some View {
-        let playlist = player.activePlaylist
+        let album = player.playingAlbum
+        let playlist = album == nil ? player.activePlaylist : nil
         let byID = Dictionary(player.tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let paths = playlist?.trackPaths ?? player.tracks.map(\.id)
+        let paths = album?.tracks.map(\.id) ?? playlist?.trackPaths ?? player.tracks.map(\.id)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
                 if paths.isEmpty {
@@ -148,7 +149,10 @@ struct RightPanel: View {
 
     private func songRow(_ track: Track) -> some View {
         let current = player.nowPlaying?.id == track.id
-        return Button { player.play(track) } label: {
+        return Button {
+            if let album = player.playingAlbum { player.playAlbum(album, startingAt: track) }
+            else { player.playFromLibrary(track) }
+        } label: {
             HStack(spacing: 8) {
                 ArtworkView(url: track.url, size: 36, large: false, corner: 5)
                     .id(track.id)
@@ -169,7 +173,7 @@ struct RightPanel: View {
         .contextMenu {
             Button("Reproducir a continuación") { player.playNext(track) }
             Button("Añadir a la cola") { player.addToQueue(track) }
-            if player.activePlaylist != nil {
+            if player.playingAlbum == nil && player.activePlaylist != nil {
                 Button("Quitar de esta lista") { onRemoveTrack(track.id) }
             }
         }

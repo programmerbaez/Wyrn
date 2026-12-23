@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var showingGroupTracks = false
     @State private var metadataTrack: Track?
     @State private var showingRightPanel = false
+    @State private var openAlbum: Album?
     @AppStorage("hiddenColumns") private var hiddenColumns = ""
 
     var body: some View {
@@ -36,20 +37,29 @@ struct ContentView: View {
             Divider()
 
             HStack(spacing: 0) {
-                WyrnSidebar(selection: $selectedSection, player: p, accent: accent)
+                WyrnSidebar(selection: Binding(get: { selectedSection },
+                                             set: { openAlbum = nil; showingGroupTracks = false; selectedSection = $0 }), player: p, accent: accent)
                 Divider()
                 Group {
                     if showingLyrics, let track = p.nowPlaying {
                         LyricsPlayerView(track: track, clock: p.clock, accent: accent, isPlaying: p.isPlaying,
                                          position: { p.currentPosition }, seek: p.seek)
                             .id(track.id)
+                    } else if let album = openAlbum {
+                        AlbumDetailView(player: p, accent: accent, album: album) { openAlbum = nil }
+                            .id(album.id)
                     } else if selectedSection == "Inicio" {
-                        WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation)
+                        WyrnHomeView(player: p, accent: accent, onCreatePlaylist: beginPlaylistCreation,
+                                     onOpenAlbum: { openAlbum = $0 })
                     } else if let kind = browsingKind, !showingGroupTracks {
                         LibraryBrowserView(kind: kind, tracks: p.libraryBrowseTracks,
                                            folder: p.folderURL, selection: p.libraryFilter) { group in
-                            p.setLibraryFilter(group)
-                            showingGroupTracks = true
+                            if kind == .album, let group = group {
+                                openAlbum = Album(group: group, library: p.libraryBrowseTracks)
+                            } else {
+                                p.setLibraryFilter(group)
+                                showingGroupTracks = true
+                            }
                         }
                         .id(kind)
                     } else if selectedSection == "Radio" {
@@ -139,6 +149,7 @@ struct ContentView: View {
 
     private func browse(_ kind: LibraryGroup.Kind) {
         showingLyrics = false
+        openAlbum = nil
         showingGroupTracks = false
         p.setLibraryFilter(nil)
         selectedSection = kind.title
@@ -146,11 +157,14 @@ struct ContentView: View {
 
     private func openPlaylist(_ id: Playlist.ID?) {
         showingLyrics = false
+        openAlbum = nil
+        p.endAlbumPlayback()
         p.selectPlaylist(id)
         selectedSection = id == nil ? "Biblioteca" : "Lista"
     }
 
     private func showLibraryResults() {
+        openAlbum = nil
         if p.activePlaylistID == nil { selectedSection = "Biblioteca" }
         else { selectedSection = "Lista" }
     }
@@ -255,14 +269,14 @@ struct ContentView: View {
                                     .onTapGesture(count: 2) {
                                         resignFocus()
                                         p.selectedID = t.id
-                                        p.play(t)
+                                        p.playFromLibrary(t)
                                     }
                                     .onTapGesture {
                                         resignFocus()
                                         p.selectedID = t.id
                                     }
                                     .contextMenu {
-                                        Button { p.play(t) } label: {
+                                        Button { p.playFromLibrary(t) } label: {
                                             Label("Reproducir", systemImage: "play.fill")
                                         }
                                         Button { p.playNext(t) } label: {
