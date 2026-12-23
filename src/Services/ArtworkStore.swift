@@ -47,7 +47,7 @@ final class ArtworkStore {
 
     private init() {
         thumbs.countLimit = 1000
-        larges.countLimit = 12
+        larges.countLimit = 60
     }
 
     private static func key(_ path: String, _ large: Bool) -> String {

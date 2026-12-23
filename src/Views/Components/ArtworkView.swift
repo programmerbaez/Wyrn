@@ -60,7 +60,7 @@ struct ArtworkView: View {
 
     private func request(_ url: URL, remaining: ArraySlice<URL>, id: UUID) {
         guard id == loadID else { return }
-        token = ArtworkStore.shared.request(url: url, large: large) { result in
+        token = ArtworkStore.shared.request(url: url, large: large || size > 60) { result in
             guard id == loadID else { return }
             if let result = result {
                 image = result

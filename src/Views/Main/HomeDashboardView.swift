@@ -114,21 +114,33 @@ struct WyrnHomeView: View {
         }
     }
 
-    private var featured: AlbumCard? { albums.first }
-    private var playlists: [Playlist] { player.playlists }
+    /// Fija el orden aleatorio mientras se ve el inicio; "Mezclar" lo cambia.
+    @State private var seed = Int.random(in: .min ... .max)
+
+    private func shuffled<T>(_ items: [T], id: (T) -> String) -> [T] {
+        func rank(_ item: T) -> Int {
+            var hasher = Hasher()
+            hasher.combine(seed)
+            hasher.combine(id(item))
+            return hasher.finalize()
+        }
+        return items.map { (rank($0), $0) }.sorted { $0.0 < $1.0 }.map { $0.1 }
+    }
 
     var body: some View {
         GeometryReader { geometry in
             let compact = geometry.size.width < 680
+            let picks = Array(shuffled(albums, id: { $0.id }).prefix(7))
             ScrollView {
                 VStack(alignment: .leading, spacing: compact ? 23 : 30) {
                     pageHeading
-                    if let album = featured {
+                    if let album = picks.first {
                         featuredBanner(album, compact: compact)
                     } else {
                         emptyWelcome
                     }
-                    recentlyAdded(compact: compact)
+                    recommendedAlbums(Array(picks.dropFirst()), compact: compact)
+                    recommendedSongs(compact: compact)
                     playlistSection(compact: compact)
                 }
                 .padding(.horizontal, compact ? 20 : 34)
@@ -242,25 +254,64 @@ struct WyrnHomeView: View {
         .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
     }
 
-    private func recentlyAdded(compact: Bool) -> some View {
+    private func recommendedAlbums(_ picks: [AlbumCard], compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 15) {
-            sectionHeading("Añadido recientemente", action: { })
-            if albums.isEmpty {
-                Text("Los álbumes que añadas aparecerán aquí.")
+            sectionHeading("Álbumes recomendados", action: reshuffle, actionTitle: "Mezclar")
+            if picks.isEmpty {
+                Text("Añade más álbumes para recibir recomendaciones.")
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .padding(.vertical, 12)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 17) {
-                        ForEach(Array(albums.prefix(6))) { album in
-                            albumTile(album, compact: compact).frame(width: compact ? 112 : 138, alignment: .leading)
+                        ForEach(picks) { album in
+                            albumTile(album, compact: compact).frame(width: compact ? 126 : 138, alignment: .leading)
                         }
                     }
                     .padding(.bottom, 2)
                 }
             }
         }
+    }
+
+    private func recommendedSongs(compact: Bool) -> some View {
+        let songs = Array(shuffled(player.tracks, id: { $0.id }).prefix(6))
+        return VStack(alignment: .leading, spacing: 15) {
+            sectionHeading("Canciones recomendadas", action: reshuffle, actionTitle: "Mezclar")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: compact ? 1 : 2),
+                      alignment: .leading, spacing: 8) {
+                ForEach(songs) { track in songTile(track) }
+            }
+        }
+    }
+
+    private func songTile(_ track: Track) -> some View {
+        Button {
+            player.selectPlaylist(nil)
+            player.playFromLibrary(track)
+        } label: {
+            HStack(spacing: 11) {
+                ArtworkView(url: track.url, size: 46, corner: 7)
+                    .id(track.id)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(track.title).font(.system(size: 12, weight: .semibold)).foregroundColor(.primary).lineLimit(1)
+                    Text(track.artist.isEmpty ? "Artista desconocido" : track.artist)
+                        .font(.system(size: 10.5)).foregroundColor(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "play.fill").font(.system(size: 11)).foregroundColor(accent.shown.color)
+            }
+            .padding(8)
+            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Reproducir \(track.title)")
+    }
+
+    private func reshuffle() {
+        seed = Int.random(in: .min ... .max)
     }
 
     private func albumTile(_ album: AlbumCard, compact: Bool) -> some View {
@@ -272,6 +323,7 @@ struct WyrnHomeView: View {
                     ArtworkView(url: track.url, size: 126, large: false, corner: 11,
                                 fallbackURLs: album.tracks.dropFirst().map(\.url))
                         .frame(maxWidth: .infinity)
+                        .id(track.id)
                 }
                 Text(album.title)
                     .font(.system(size: 11.5, weight: .semibold))
@@ -290,14 +342,14 @@ struct WyrnHomeView: View {
 
     private func playlistSection(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 15) {
-            sectionHeading("Listas para ti", action: onCreatePlaylist, actionTitle: "Nueva lista")
-            if playlists.isEmpty {
+            sectionHeading("Listas recomendadas", action: onCreatePlaylist, actionTitle: "Nueva lista")
+            if player.playlists.isEmpty {
                 Text("Crea una lista y organiza tus canciones favoritas.")
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             } else {
                 LazyVGrid(columns: compact ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
-                    ForEach(playlists.prefix(4)) { playlist in
+                    ForEach(Array(shuffled(player.playlists, id: { "\($0.id)" }).prefix(4))) { playlist in
                         playlistTile(playlist)
                     }
                 }
