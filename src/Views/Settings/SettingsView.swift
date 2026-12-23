@@ -29,10 +29,11 @@ struct CacheInfo {
 }
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
-    case appearance, shortcuts, audio, visualizer, lyrics, cache
+    case general, appearance, shortcuts, audio, visualizer, lyrics, cache
     var id: String { rawValue }
     var label: String {
         switch self {
+        case .general: return "General"
         case .appearance: return "Apariencia"
         case .shortcuts: return "Atajos"
         case .audio: return "Audio"
@@ -43,6 +44,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     }
     var icon: String {
         switch self {
+        case .general: return "gearshape"
         case .appearance: return "circle.lefthalf.filled"
         case .shortcuts: return "command"
         case .audio: return "waveform"
@@ -56,6 +58,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject var p: Player
+    @EnvironmentObject private var updates: UpdateChecker
     @EnvironmentObject var accent: AccentModel
     @EnvironmentObject private var lyricsSync: LyricsSync
     @ObservedObject private var shortcuts = ShortcutManager.shared
@@ -76,7 +79,7 @@ struct SettingsView: View {
     @State private var info = CacheInfo.current()
     @AppStorage("hiddenColumns") private var hiddenColumns = ""
 
-    @State private var selectedTab: SettingsTab = .appearance
+    @State private var selectedTab: SettingsTab = .general
 
     var body: some View {
         VStack(spacing: 0) {
@@ -108,6 +111,7 @@ struct SettingsView: View {
             Divider()
             Group {
                 switch selectedTab {
+                case .general: GeneralSettingsView(updates: updates)
                 case .appearance: appearanceTab
                 case .shortcuts: shortcutsTab
                 case .audio: audioTab

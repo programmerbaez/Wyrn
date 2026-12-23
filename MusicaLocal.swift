@@ -113,6 +113,7 @@ struct MusicaLocalApp: App {
                 .environmentObject(player)
                 .environmentObject(accent)
                 .environmentObject(lyricsSync)
+                .environmentObject(updates)
         }
     }
 }

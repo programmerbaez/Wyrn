@@ -20,11 +20,18 @@ struct UpdateMenuButton: View {
         .help("Actualizaciones de Wyrm")
         .accessibilityLabel("Actualizaciones de Wyrm")
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            updateMenu
+            UpdatePanel(updates: updates)
+                .padding(16)
+                .frame(width: 320, alignment: .leading)
         }
     }
+}
 
-    private var updateMenu: some View {
+/// Estado y búsqueda de actualizaciones; lo comparten la cabecera y Ajustes → General.
+struct UpdatePanel: View {
+    @ObservedObject var updates: UpdateChecker
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Actualizaciones de Wyrm").font(.headline)
@@ -41,8 +48,6 @@ struct UpdateMenuButton: View {
             }
             .disabled(updates.checking || updates.installing)
         }
-        .padding(16)
-        .frame(width: 320, alignment: .leading)
     }
 
     @ViewBuilder
