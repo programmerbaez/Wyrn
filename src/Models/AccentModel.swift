@@ -147,10 +147,13 @@ final class AccentModel: ObservableObject {
     private var noDominant = Set<String>()
     private var pendingToken: ArtworkStore.Token = 0
 
+    /// Color del logo de la app.
+    static let brandHex = "#FB908E"
+
     init() {
         let d = UserDefaults.standard
         let m = AccentMode(rawValue: d.string(forKey: "accentMode") ?? "") ?? .system
-        let hex = d.string(forKey: "accentHex") ?? "#0A84FF"
+        let hex = d.string(forKey: "accentHex") ?? AccentModel.brandHex
         mode = m
         customHex = hex
         let t = AccentModel.compute(mode: m, hex: hex, dominant: nil, dark: false)
@@ -159,17 +162,19 @@ final class AccentModel: ObservableObject {
         from = t
     }
 
-    static func compute(mode: AccentMode, hex: String, dominant: NSColor?, dark: Bool) -> RGB {
+    static func compute(mode: AccentMode, hex: String, dominant: NSColor?, dark: Bool,
+                        hasTrack: Bool = false) -> RGB {
         // Todos los modos (sistema, carátula y color único) se ajustan al fondo.
         let sys = RGB(NSColor.controlAccentColor).legible(dark: dark)
+        let brand = NSColor(hex: brandHex).map { RGB($0).legible(dark: dark) } ?? sys
         switch mode {
         case .system:
-            return sys
+            return hasTrack ? sys : brand
         case .custom:
             if let c = NSColor(hex: hex) { return RGB(c).legible(dark: dark) }
             return sys
         case .artwork:
-            guard let d = dominant else { return sys }
+            guard let d = dominant else { return brand }
             return RGB(adjust(d, dark: dark)).legible(dark: dark)
         }
     }
@@ -204,6 +209,7 @@ final class AccentModel: ObservableObject {
 
     func trackChanged(_ track: Track?) {
         lastTrack = track
+        if mode == .system { retarget() }
         guard mode == .artwork else { return }
         ArtworkStore.shared.cancel(pendingToken)
         guard let track = track else {
@@ -232,7 +238,8 @@ final class AccentModel: ObservableObject {
     // MARK: Interpolación
 
     private func retarget(duration d: TimeInterval = 0.6) {
-        let t = AccentModel.compute(mode: mode, hex: customHex, dominant: dominant, dark: isDark)
+        let t = AccentModel.compute(mode: mode, hex: customHex, dominant: dominant, dark: isDark,
+                                    hasTrack: lastTrack != nil)
         if t == target { return }
         target = t
         from = shown

@@ -23,6 +23,7 @@ final class ArtworkStore {
         let id: Token
         let url: URL
         let large: Bool
+        let medium: Bool
         let cacheKey: String
         let album: AlbumArtworkStore.Album?
         let completion: (NSImage?) -> Void
@@ -30,6 +31,7 @@ final class ArtworkStore {
 
     private let thumbs = NSCache<NSString, NSImage>()
     private let larges = NSCache<NSString, NSImage>()
+    private let mediums = NSCache<NSString, NSImage>()
     private var missing = Set<String>()
     private var albums: [String: AlbumArtworkStore.Album] = [:]
     private var libraryRevision = 0
@@ -47,16 +49,18 @@ final class ArtworkStore {
 
     private init() {
         thumbs.countLimit = 1000
-        larges.countLimit = 60
+        larges.countLimit = 12
+        mediums.countLimit = 200
     }
 
-    private static func key(_ path: String, _ large: Bool) -> String {
-        path + (large ? "|L" : "|T")
+    private static func key(_ path: String, _ large: Bool, _ medium: Bool) -> String {
+        path + (large ? "|L" : medium ? "|M" : "|T")
     }
 
     func reset(clearDisk: Bool) {
         thumbs.removeAllObjects()
         larges.removeAllObjects()
+        mediums.removeAllObjects()
         lock.lock(); missing.removeAll(); lock.unlock()
         ArtworkStore.clearFolderCache()
         if clearDisk { ArtworkDisk.clearSongArtwork() }
@@ -71,6 +75,7 @@ final class ArtworkStore {
             libraryRevision += 1
             thumbs.removeAllObjects()
             larges.removeAllObjects()
+            mediums.removeAllObjects()
             missing.removeAll()
         }
         lock.unlock()
@@ -90,6 +95,7 @@ final class ArtworkStore {
         let previous = cacheKey(for: path)
         thumbs.removeObject(forKey: previous as NSString)
         larges.removeObject(forKey: previous as NSString)
+        mediums.removeObject(forKey: previous as NSString)
         missing.remove(previous)
         revisions[path] = revision + 1
         lock.unlock()
@@ -98,9 +104,10 @@ final class ArtworkStore {
 
     /// Pide una carátula. `completion` se llama en el hilo principal (de inmediato si ya está en memoria).
     @discardableResult
-    func request(url: URL, large: Bool, completion: @escaping (NSImage?) -> Void) -> Token {
+    func request(url: URL, large: Bool, medium: Bool = false, completion: @escaping (NSImage?) -> Void) -> Token {
         let path = url.path
-        let cache = large ? larges : thumbs
+        let medium = medium && !large
+        let cache = large ? larges : medium ? mediums : thumbs
         lock.lock()
         let cacheKey = cacheKey(for: path)
         if let hit = cache.object(forKey: cacheKey as NSString) {
@@ -116,8 +123,8 @@ final class ArtworkStore {
         }
         nextToken += 1
         let tok = nextToken
-        let k = ArtworkStore.key(cacheKey, large)
-        pending[k, default: []].append(Request(id: tok, url: url, large: large, cacheKey: cacheKey,
+        let k = ArtworkStore.key(cacheKey, large, medium)
+        pending[k, default: []].append(Request(id: tok, url: url, large: large, medium: medium, cacheKey: cacheKey,
                                                album: albums[path], completion: completion))
         order.removeAll { $0 == k }
         order.append(k)
@@ -180,7 +187,7 @@ final class ArtworkStore {
         let current = first.cacheKey == cacheKey(for: path)
         if current {
             if let image = image {
-                (first.large ? larges : thumbs).setObject(image, forKey: first.cacheKey as NSString)
+                (first.large ? larges : first.medium ? mediums : thumbs).setObject(image, forKey: first.cacheKey as NSString)
             } else {
                 missing.insert(first.cacheKey)
             }
@@ -210,11 +217,11 @@ final class ArtworkStore {
         let diskOn = UserDefaults.standard.bool(forKey: "cacheEnabled")
         if let album = request.album {
             guard let art = album.image(persist: diskOn) else { return nil }
-            return large ? art : Self.resize(art, maxPixel: 120)
+            return large ? art : Self.resize(art, maxPixel: request.medium ? 320 : 120)
         }
         let dkey = diskOn ? ArtworkDisk.key(for: url) : ""
 
-        if !large {
+        if !large && !request.medium {
             // 1) A partir de la versión grande ya decodificada
             if let big = larges.object(forKey: nsPath), let t = ArtworkStore.resize(big, maxPixel: 120) {
                 return t
@@ -232,6 +239,10 @@ final class ArtworkStore {
         guard let data = ArtworkStore.rawArtwork(for: url) else {
             if diskOn { ArtworkDisk.writeNone(key: dkey) }
             return nil
+        }
+
+        if request.medium {
+            return ArtworkStore.decode(data, maxPixel: 320)
         }
 
         if large {

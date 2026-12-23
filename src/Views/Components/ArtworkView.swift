@@ -35,15 +35,19 @@ struct ArtworkView: View {
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5))
-        .onAppear { load() }
+        .onAppear { load(sources) }
         .onDisappear { cancelLoad() }
-        .onChange(of: url) { _ in load() }
-        .onChange(of: fallbackURLs) { _ in load() }
+        .onChange(of: sources) { new in
+            image = nil
+            load(new)
+        }
         .onReceive(NotificationCenter.default.publisher(for: ArtworkStore.didInvalidateArtwork)) { event in
             let path = event.object as? String
-            if path == nil || path == url?.path || fallbackURLs.contains(where: { $0.path == path }) { load() }
+            if path == nil || sources.contains(where: { $0.path == path }) { load(sources) }
         }
     }
+
+    private var sources: [URL] { url.map { [$0] + fallbackURLs } ?? [] }
 
     private func cancelLoad() {
         ArtworkStore.shared.cancel(token)
@@ -51,16 +55,16 @@ struct ArtworkView: View {
         loadID = UUID()
     }
 
-    private func load() {
+    /// Conserva la imagen actual mientras recarga la misma fuente, para que no parpadee.
+    private func load(_ urls: [URL]) {
         cancelLoad()
-        image = nil
-        guard let url = url else { return }
-        request(url, remaining: fallbackURLs[...], id: loadID)
+        guard let first = urls.first else { image = nil; return }
+        request(first, remaining: urls.dropFirst(), id: loadID)
     }
 
     private func request(_ url: URL, remaining: ArraySlice<URL>, id: UUID) {
         guard id == loadID else { return }
-        token = ArtworkStore.shared.request(url: url, large: large || size > 60) { result in
+        token = ArtworkStore.shared.request(url: url, large: large, medium: size > 60) { result in
             guard id == loadID else { return }
             if let result = result {
                 image = result

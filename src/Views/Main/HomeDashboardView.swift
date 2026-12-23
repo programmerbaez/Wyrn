@@ -31,8 +31,7 @@ struct WyrnSidebar: View {
                     sidebarHeading("DESCUBRIR")
                     sidebarItem("Escuchar ahora", icon: "play.circle.fill", key: "Inicio")
                     sidebarItem("Explorar", icon: "square.grid.2x2", key: "Biblioteca")
-                    sidebarItem("Radio", icon: "dot.radiowaves.left.and.right", key: "Radio")
-                }
+                    }
 
                 Group {
                     sidebarHeading("BIBLIOTECA")

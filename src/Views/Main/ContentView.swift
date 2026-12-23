@@ -62,18 +62,6 @@ struct ContentView: View {
                             }
                         }
                         .id(kind)
-                    } else if selectedSection == "Radio" {
-                        VStack(spacing: 10) {
-                            Image(systemName: "dot.radiowaves.left.and.right")
-                                .font(.system(size: 38)).foregroundColor(.secondary)
-                            Text("Radio no disponible")
-                                .font(.title2.weight(.semibold))
-                            Text("Wyrn está diseñado para reproducir tu colección de música local.")
-                                .font(.callout).foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: 360)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if let playlist = p.activePlaylist,
                               playlist.trackPaths.count == p.unavailablePlaylistPaths.count {
                         emptyPlaylist(playlist)
