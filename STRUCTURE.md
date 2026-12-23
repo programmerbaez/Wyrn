@@ -75,7 +75,6 @@ MusicaLocal_2.1.2/
 │       └── Settings/
 │           ├── InitialSetupView.swift
 │           └── SettingsView.swift
-├── scripts/build-chromaprint.sh
 ├── tests/check-metadata.sh
 ├── tests/check-updates.sh
 ├── .gitignore
@@ -145,7 +144,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** y **`release/zip/Wy
 
 ### Edición individual de etiquetas
 
-`MetadataEditorView` se abre desde el menú contextual de `ContentView`. `MetadataRecognition` separa la huella acústica, la búsqueda de grabaciones, las ediciones y la portada. `MetadataWriter`, `ID3Metadata` y `M4AMetadata` escriben las etiquetas confirmadas en una copia temporal sin recodificar el audio. El reproductor autoriza el reemplazo al cerrar el acceso al archivo seleccionado y actualiza la pista y la cola por ruta. La recarga invalida la miniatura y el color guardado para esa pista.
+`MetadataEditorView` se abre desde el menú contextual de `ContentView`. `MetadataRecognition` separa la búsqueda de grabaciones por texto, las ediciones y la portada. `MetadataWriter`, `ID3Metadata` y `M4AMetadata` escriben las etiquetas confirmadas en una copia temporal sin recodificar el audio. El reproductor autoriza el reemplazo al cerrar el acceso al archivo seleccionado y actualiza la pista y la cola por ruta. La recarga invalida la miniatura y el color guardado para esa pista.
 
 ## 3. Relación entre subsistemas
 

@@ -53,7 +53,7 @@ enum MetadataChecks {
                    taggedData.range(of: id3Frame("COMM", comment)) != nil,
                    "letras y comentarios ID3v2.3 conservados byte a byte")
         try await checkFailures(in: work, valid: flac)
-        try await checkRecognition(work: work, audio: wav)
+        try await checkRecognition()
         print("OK: MP3, FLAC, M4A, portadas, conservación de etiquetas, audio, permisos, cancelación, recuperación y respuestas de red simuladas.")
     }
 
@@ -122,18 +122,10 @@ enum MetadataChecks {
         }
     }
 
-    private static func checkRecognition(work: URL, audio: URL) async throws {
-        let key = "fixture-client"
-        let service = OnlineMusicIdentification(fingerprinting: FixtureFingerprint(), clientKey: key) { request, _, cover in
+    private static func checkRecognition() async throws {
+        let service = OnlineMusicIdentification { request, _, cover in
             guard let url = request.url else { throw SimulatedFailure() }
-            if url.host == "api.acoustid.org" {
-                try expect(request.httpMethod == "POST", "consulta por POST")
-                let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
-                try expect(body.contains("fingerprint=fixture") && body.contains("duration=185") &&
-                           body.contains("client=fixture-client") && body.contains("user=fixture-user"),
-                           "la consulta usa la huella, duración y claves")
-                return matchesJSON
-            }
+            if url.path == "/ws/2/recording" { return matchesJSON }
             if cover {
                 if url.path.contains(remaster.uuidString.lowercased()) { throw HTTPFailure(status: 404) }
                 return portrait
@@ -141,8 +133,8 @@ enum MetadataChecks {
             if url.path.hasSuffix("/release") { return releasesJSON }
             return Data(#"{"genres":[{"name":"rock","count":2}]}"#.utf8)
         }
-        let matches = try await service.identify(audio, userKey: "fixture-user")
-        try expect(matches.map(\.id) == [recording, alternate], "candidatos similares deduplicados y ordenados por puntuación")
+        let matches = try await service.search(title: "Tema", artist: "Artista", duration: 185)
+        try expect(matches.map(\.id) == [recording, alternate], "candidatos ordenados por puntuación")
         let editions = try await service.editions(for: recording)
         try expect(editions.map(\.releaseID) == [release, remaster], "edición original y remasterizadas separadas")
         try expect(editions.last?.detail.contains("Remasterizado") == true, "desambiguación de edición")
@@ -152,78 +144,21 @@ enum MetadataChecks {
         let missing = try await service.cover(for: remaster)
         try expect(missing == nil, "portada inexistente")
 
-        let empty = OnlineMusicIdentification(fingerprinting: FixtureFingerprint(), clientKey: key) { _, _, _ in
-            Data(#"{"status":"ok","results":[]}"#.utf8)
-        }
-        let noMatches = try await empty.identify(audio, userKey: "")
+        let empty = OnlineMusicIdentification { _, _, _ in Data(#"{"recordings":[]}"#.utf8) }
+        let noMatches = try await empty.search(title: "Nada", artist: "", duration: 0)
         try expect(noMatches.isEmpty, "sin coincidencias")
-        let offline = OnlineMusicIdentification(fingerprinting: FixtureFingerprint(), clientKey: key) { _, _, _ in
-            throw URLError(.notConnectedToInternet)
-        }
-        try await expectFailure("sin conexión") { _ = try await offline.identify(audio, userKey: "") }
-        let interrupted = OnlineMusicIdentification(fingerprinting: FixtureFingerprint(), clientKey: key) { _, _, _ in
+        let offline = OnlineMusicIdentification { _, _, _ in throw URLError(.notConnectedToInternet) }
+        try await expectFailure("sin conexión") { _ = try await offline.search(title: "Tema", artist: "", duration: 0) }
+        let interrupted = OnlineMusicIdentification { _, _, _ in
             throw URLError(.networkConnectionLost)
         }
         try await expectFailure("portada interrumpida") { _ = try await interrupted.cover(for: release) }
-
-        let slow = OnlineMusicIdentification(fingerprinting: FixtureFingerprint(waitForCancellation: true), clientKey: key) { _, _, _ in
-            fatalError("La cancelación de la huella no debe iniciar una consulta")
-        }
-        let job = Task { try await slow.identify(audio, userKey: "") }
-        try await Task.sleep(nanoseconds: 15_000_000)
-        job.cancel()
-        do { _ = try await job.value; throw SimulatedFailure() }
-        catch is CancellationError { }
-
-        let path = CommandLine.arguments[2]
-        if !path.isEmpty {
-            let library = URL(fileURLWithPath: path).appendingPathComponent("libchromaprint.dylib")
-            let benchmark = work.appendingPathComponent("benchmark.wav")
-            try sine(to: benchmark, seconds: 120)
-            let engine = ChromaprintFingerprinting(libraryURL: library)
-            for run in 1...3 { try measure(engine: engine, audio: benchmark, run: run) }
-        }
-    }
-
-    private static func measure(engine: ChromaprintFingerprinting, audio: URL, run: Int) throws {
-        let rssBefore = residentMiB()
-        let sampler = DispatchQueue(label: "musicalocal.tests.memory")
-        let timer = DispatchSource.makeTimerSource(queue: sampler)
-        var peak = rssBefore
-        timer.schedule(deadline: .now(), repeating: .milliseconds(5))
-        timer.setEventHandler { peak = max(peak, residentMiB()) }
-        timer.resume()
-        defer { timer.cancel() }
-        let wall = DispatchTime.now().uptimeNanoseconds
-        let cpuBefore = cpuSeconds()
-        let result = try engine.fingerprint(for: audio)
-        let cpu = cpuSeconds() - cpuBefore
-        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - wall) / 1e9
-        let rssAfter = residentMiB()
-        timer.cancel()
-        let sampledPeak = sampler.sync { max(peak, rssAfter) }
-        try expect(result.duration == 120 && result.value.count > 30, "huella acústica local real")
-        print(String(format: "Chromaprint %d/3 (120 s WAV mono): %.3f s reales, %.3f s CPU; RSS %.1f / %.1f / %.1f MiB antes / pico / después.",
-                     run, elapsed, cpu, rssBefore, sampledPeak, rssAfter))
-    }
-
-    private struct FixtureFingerprint: AcousticFingerprinting {
-        var waitForCancellation = false
-        func fingerprint(for url: URL) throws -> AcousticFingerprint {
-            while waitForCancellation {
-                try Task.checkCancellation()
-                Thread.sleep(forTimeInterval: 0.001)
-            }
-            return AcousticFingerprint(value: "fixture", duration: 185)
-        }
     }
 
     private static let matchesJSON = Data(#"""
-    {"status":"ok","results":[
-      {"score":0.72,"recordings":[{"id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","title":"Tema (directo)","duration":190,"artists":[{"name":"Artista"}]}]},
-      {"score":0.97,"recordings":[{"id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","title":"Tema","duration":184,"artists":[{"name":"Artista"}]}]},
-      {"score":0.45,"recordings":[{"id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","title":"Tema","duration":184,"artists":[{"name":"Artista"}]}]},
-      {"score":0.99,"recordings":[{"id":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","title":"Tema","duration":280,"artists":[{"name":"Artista"}]}]}
+    {"recordings":[
+      {"id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","title":"Tema (directo)","length":190000,"score":72,"artist-credit":[{"name":"Artista"}]},
+      {"id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","title":"Tema","length":184000,"score":97,"artist-credit":[{"name":"Artista"}]}
     ]}
     """#.utf8)
 

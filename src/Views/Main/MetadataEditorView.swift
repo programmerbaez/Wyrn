@@ -19,7 +19,8 @@ struct MetadataEditorView: View {
     @State private var cover: MetadataCover?
     @State private var includeCover = false
     @State private var coverStatus = ""
-    @State private var userKey = ""
+    @State private var searchTitle = ""
+    @State private var searchArtist = ""
     @State private var status = ""
     @State private var backup: URL?
     @State private var job: Task<Void, Never>?
@@ -41,7 +42,7 @@ struct MetadataEditorView: View {
                 }
             }
             if !supportsWriting {
-                Text("La edición permanente no está disponible para este formato. Puedes identificar la grabación y consultar sus ediciones.")
+                Text("La edición permanente no está disponible para este formato. Puedes buscar la grabación y consultar sus ediciones.")
                     .foregroundColor(.secondary)
             }
             identification
@@ -63,6 +64,8 @@ struct MetadataEditorView: View {
         .task {
             let result = await inspect()
             guard !Task.isCancelled else { return }
+            searchTitle = result.1[.title].flatMap { $0.isEmpty ? nil : $0 } ?? track.title
+            searchArtist = result.1[.artist].flatMap { $0.isEmpty ? nil : $0 } ?? track.artist
             revision = result.0
             original = result.1
             writeUnavailable = result.2
@@ -80,17 +83,19 @@ struct MetadataEditorView: View {
     private var identification: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                SecureField("Clave de usuario de AcoustID", text: $userKey)
+                TextField("Título", text: $searchTitle)
                     .textFieldStyle(.roundedBorder)
-                    .help("La clave se usa solo en esta ventana. AcoustID la exige desde enero de 2027.")
-                Button(didSearch ? "Buscar nuevamente" : "Identificar canción") { identify() }
-                    .disabled(busy || backup != nil)
+                TextField("Artista (opcional)", text: $searchArtist)
+                    .textFieldStyle(.roundedBorder)
+                Button(didSearch ? "Buscar nuevamente" : "Buscar canción") { identify() }
+                    .disabled(busy || backup != nil ||
+                              searchTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if busy && !committing {
                     Button(writing ? "Cancelar guardado" : "Cancelar búsqueda") { job?.cancel() }
                 }
                 if busy { ProgressView().controlSize(.small) }
             }
-            Text("Al pulsar Identificar canción se envían una huella acústica y la duración a AcoustID. MusicBrainz y Cover Art Archive reciben los identificadores de las opciones elegidas.")
+            Text("Al pulsar Buscar canción se envían el título y el artista escritos a MusicBrainz. MusicBrainz y Cover Art Archive reciben los identificadores de las opciones elegidas.")
                 .font(.callout).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if !matches.isEmpty {
@@ -116,7 +121,7 @@ struct MetadataEditorView: View {
 
     private func matchLabel(_ match: MusicMatch) -> String {
         let duration = match.duration.map { " · \(fmt(Double($0)))" } ?? ""
-        return "\(match.title) — \(match.artist)\(duration) · AcoustID \(match.score.formatted(.percent.precision(.fractionLength(0)))) · \(match.id.uuidString.prefix(8))"
+        return "\(match.title) — \(match.artist)\(duration) · coincidencia \(match.score.formatted(.percent.precision(.fractionLength(0)))) · \(match.id.uuidString.prefix(8))"
     }
 
     private func editionLabel(_ edition: MusicEdition) -> String {
@@ -217,14 +222,16 @@ struct MetadataEditorView: View {
 
     @MainActor
     private func identify() {
-        let key = userKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = searchTitle
+        let artist = searchArtist
         didSearch = true
         matches = []
         recordingID = nil
         editions = []
         clearProposal()
-        start("Calculando huella y buscando coincidencias…") {
-            let results = try await OnlineMusicIdentification.shared.identify(track.url, userKey: key)
+        start("Buscando en MusicBrainz…") {
+            let results = try await OnlineMusicIdentification.shared.search(title: title, artist: artist,
+                                                                        duration: track.duration)
             try Task.checkCancellation()
             matches = results
             status = results.isEmpty ? "No se encontraron coincidencias." : "Selecciona una grabación para revisar sus ediciones."

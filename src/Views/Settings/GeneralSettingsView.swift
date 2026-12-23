@@ -31,7 +31,7 @@ struct GeneralSettingsView: View {
                 Text("Diseño y desarrollo: Andrés Báez")
                 Text("Reproductor de música local, gratuito y de código abierto.")
                     .foregroundColor(.secondary)
-                Text("Servicios y tecnologías de terceros, según las funciones que uses: LRCLIB (letras), Wikidata, Wikimedia Commons y TIDAL (fotos de artistas), AcoustID, Chromaprint, MusicBrainz y Cover Art Archive (reconocimiento y portadas).")
+                Text("Servicios y tecnologías de terceros, según las funciones que uses: LRCLIB (letras), Wikidata, Wikimedia Commons y TIDAL (fotos de artistas), MusicBrainz y Cover Art Archive (metadatos y portadas).")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

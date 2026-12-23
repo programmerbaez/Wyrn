@@ -7,4 +7,4 @@ swiftc -O -target "$(uname -m)-apple-macos12.0" -module-cache-path "$WORK/module
     "$ROOT/src/Services/MetadataWriter.swift" "$ROOT/src/Services/ID3Metadata.swift" \
     "$ROOT/src/Services/M4AMetadata.swift" "$ROOT/src/Services/MetadataRecognition.swift" \
     "$ROOT/tests/MetadataChecks.swift" -o "$WORK/check"
-"$WORK/check" "$WORK" "${MUSICALOCAL_CHROMAPRINT_DIR:-}"
+"$WORK/check" "$WORK"

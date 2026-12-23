@@ -17,7 +17,7 @@ Puedes seleccionar o cambiar la carpeta de música desde **Configuración → Ca
 
 ## Identificación acústica opcional
 
-Al pulsar **Identificar canción**, la aplicación lee localmente parte del archivo seleccionado para calcular una huella. Envía únicamente la huella, la duración, la clave de aplicación y, si se introduce, la clave de usuario a AcoustID. No graba el micrófono ni el audio del sistema y no envía el archivo musical. Al seleccionar una grabación o edición, MusicBrainz y Cover Art Archive reciben los identificadores pertinentes para devolver etiquetas y portada. Los servicios reciben la información normal de una conexión a Internet, como la dirección IP. La clave de usuario permanece en memoria durante la operación y se descarta al cerrar el editor. [AcoustID](https://acoustid.org/webservice) · [Privacidad de MetaBrainz](https://metabrainz.org/privacy)
+Al pulsar **Buscar canción**, la aplicación envía a MusicBrainz el título y el artista que aparecen en los campos de búsqueda. No envía el archivo ni su audio. Al seleccionar una grabación o edición, MusicBrainz y Cover Art Archive reciben los identificadores pertinentes para devolver etiquetas y portada. Los servicios reciben la información normal de una conexión a Internet, como la dirección IP. [Privacidad de MetaBrainz](https://metabrainz.org/privacy)
 
 Al aplicar cambios, se crea una copia de recuperación local junto al archivo musical. El resto de la biblioteca queda fuera de la operación.
 

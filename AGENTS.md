@@ -153,10 +153,9 @@ flowchart TD
 
 ### Edición individual de metadatos
 
-- El menú «Actualizar metadatos…» abre un editor individual. La huella acústica y las consultas se inician únicamente con «Identificar canción». La escritura requiere «Aplicar cambios» y una selección explícita de campos.
+- El menú «Actualizar metadatos…» abre un editor individual. Las consultas se inician únicamente con «Buscar canción». La escritura requiere «Aplicar cambios» y una selección explícita de campos.
 - Mantén la selección de grabación separada de la edición del álbum. Conserva las etiquetas no editadas y los datos de audio, la ruta y su identidad en colas y listas.
 - Prepara y verifica el archivo en el mismo volumen, conserva una copia recuperable y coordina el reemplazo con el reproductor. Usa audio sintético o copias de pruebas con `bash tests/check-metadata.sh`.
-- Para el reconocimiento distribuido usa el flujo de Chromaprint documentado en `README.md`. Conserva los avisos y el código fuente correspondiente, y mantén las claves personales fuera de fuentes, registros y paquetes.
 
 ### Ajustes y primera ejecución
 

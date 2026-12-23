@@ -1,19 +1,9 @@
 import AVFoundation
 import Foundation
-import Darwin
 import ImageIO
 
-struct AcousticFingerprint {
-    let value: String
-    let duration: Int
-}
-
-protocol AcousticFingerprinting {
-    func fingerprint(for url: URL) throws -> AcousticFingerprint
-}
-
 protocol MusicIdentifying {
-    func identify(_ url: URL, userKey: String) async throws -> [MusicMatch]
+    func search(title: String, artist: String, duration: Double) async throws -> [MusicMatch]
     func editions(for recording: UUID) async throws -> [MusicEdition]
     func cover(for release: UUID) async throws -> MetadataCover?
 }
@@ -34,133 +24,53 @@ struct MusicEdition: Identifiable {
     let releaseID: UUID
 }
 
-/// Uses the bundled library and AVFoundation's decoder. No executable or microphone is needed.
-struct ChromaprintFingerprinting: AcousticFingerprinting {
-    typealias Create = @convention(c) (Int32) -> OpaquePointer?
-    typealias Free = @convention(c) (OpaquePointer) -> Void
-    typealias Start = @convention(c) (OpaquePointer, Int32, Int32) -> Int32
-    typealias Feed = @convention(c) (OpaquePointer, UnsafePointer<Int16>, Int32) -> Int32
-    typealias Finish = @convention(c) (OpaquePointer) -> Int32
-    typealias Get = @convention(c) (OpaquePointer, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>) -> Int32
-    typealias Deallocate = @convention(c) (UnsafeMutableRawPointer) -> Void
-
-    var libraryURL = Bundle.main.privateFrameworksURL?.appendingPathComponent("libchromaprint.dylib")
-
-    func fingerprint(for url: URL) throws -> AcousticFingerprint {
-        guard let library = libraryURL,
-              let handle = dlopen(library.path, RTLD_NOW | RTLD_LOCAL) else {
-            throw MetadataError("Esta compilación no incluye una biblioteca Chromaprint compatible.")
-        }
-        defer { dlclose(handle) }
-        func symbol<T>(_ name: String, _: T.Type) throws -> T {
-            guard let pointer = dlsym(handle, name) else {
-                throw MetadataError("La biblioteca Chromaprint incluida es incompatible.")
-            }
-            return unsafeBitCast(pointer, to: T.self)
-        }
-        let create = try symbol("chromaprint_new", Create.self)
-        let free = try symbol("chromaprint_free", Free.self)
-        let start = try symbol("chromaprint_start", Start.self)
-        let feed = try symbol("chromaprint_feed", Feed.self)
-        let finish = try symbol("chromaprint_finish", Finish.self)
-        let get = try symbol("chromaprint_get_fingerprint", Get.self)
-        let deallocate = try symbol("chromaprint_dealloc", Deallocate.self)
-        let audio: AVAudioFile
-        do { audio = try AVAudioFile(forReading: url, commonFormat: .pcmFormatInt16, interleaved: true) }
-        catch { throw MetadataError("No se pudo decodificar el audio de este archivo para identificarlo.") }
-        let format = audio.processingFormat
-        guard format.channelCount > 0, format.channelCount <= 2, format.sampleRate >= 1000,
-              format.sampleRate <= 384_000, audio.length > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8192),
-              let context = create(1) else {
-            throw MetadataError("El formato o número de canales no es compatible con la identificación.")
-        }
-        defer { free(context) }
-        let rate = Int32(format.sampleRate.rounded())
-        let channels = Int32(format.channelCount)
-        let duration = Double(audio.length) / format.sampleRate
-        guard duration >= 2, duration <= Double(Int32.max), start(context, rate, channels) == 1 else {
-            throw MetadataError("La duración o el formato no permiten generar una huella acústica.")
-        }
-        var frames = min(audio.length, Int64(rate) * 120)
-        while frames > 0 {
-            try Task.checkCancellation()
-            try audio.read(into: buffer, frameCount: AVAudioFrameCount(min(8192, frames)))
-            guard buffer.frameLength > 0, let samples = buffer.int16ChannelData?[0],
-                  feed(context, samples, Int32(buffer.frameLength) * channels) == 1 else {
-                throw MetadataError("No se pudo procesar el audio para calcular la huella.")
-            }
-            frames -= Int64(buffer.frameLength)
-        }
-        var result: UnsafeMutablePointer<CChar>?
-        guard finish(context) == 1, get(context, &result) == 1, let result = result else {
-            throw MetadataError("No se pudo calcular una huella acústica.")
-        }
-        defer { deallocate(UnsafeMutableRawPointer(result)) }
-        return AcousticFingerprint(value: String(cString: result), duration: Int(duration.rounded()))
-    }
-}
-
 actor OnlineMusicIdentification: MusicIdentifying {
     static let shared = OnlineMusicIdentification()
     typealias Transport = (URLRequest, Int, Bool) async throws -> Data
-    private let fingerprinting: AcousticFingerprinting
-    private let clientKey: String?
     private let transport: Transport?
     private var nextRequest: [String: UInt64] = [:]
-    private var identifying = false
 
-    init(fingerprinting: AcousticFingerprinting = ChromaprintFingerprinting(),
-         clientKey: String? = nil, transport: Transport? = nil) {
-        self.fingerprinting = fingerprinting
-        self.clientKey = clientKey
+    init(transport: Transport? = nil) {
         self.transport = transport
     }
 
-    func identify(_ url: URL, userKey: String) async throws -> [MusicMatch] {
-        guard !identifying else { throw MetadataError("Ya hay una identificación en curso.") }
-        guard let key = clientKey ?? ProcessInfo.processInfo.environment["MUSICALOCAL_ACOUSTID_CLIENT"]
-                    ?? Bundle.main.object(forInfoDictionaryKey: "AcoustIDClientKey") as? String,
-              !key.isEmpty else {
-            throw MetadataError("Falta configurar la clave de aplicación de AcoustID.")
+    /// Búsqueda por texto en MusicBrainz: no necesita cuenta ni clave y no analiza el audio.
+    func search(title: String, artist: String, duration: Double) async throws -> [MusicMatch] {
+        // Dentro de comillas, Lucene solo requiere escapar la barra invertida y las comillas.
+        func quoted(_ text: String) -> String {
+            "\"" + text.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
-        identifying = true
-        defer { identifying = false }
-        let fingerprint = try fingerprinting.fingerprint(for: url)
-        var request = URLRequest(url: URL(string: "https://api.acoustid.org/v2/lookup")!)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        var items = ["client": key, "duration": String(fingerprint.duration), "fingerprint": fingerprint.value,
-                     "meta": "recordings", "format": "json"]
-        if !userKey.isEmpty { items["user"] = userKey }
-        let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
-        request.httpBody = Data(items.sorted { $0.key < $1.key }.map { item in
-            item.key + "=" + (item.value.addingPercentEncoding(withAllowedCharacters: safe) ?? "")
-        }.joined(separator: "&").utf8)
-        let data = try await fetch(request, limit: 2_000_000, interval: 400_000_000)
-        let response = try JSONDecoder().decode(AcoustResponse.self, from: data)
-        guard response.status == "ok" else {
-            if response.error?.code == 21 { throw MetadataError("AcoustID requiere tu clave de usuario.") }
-            throw MetadataError("AcoustID rechazó la consulta. Comprueba las claves de acceso.")
-        }
-        return Self.matches(from: response, duration: fingerprint.duration)
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw MetadataError("Escribe el título de la canción para buscar.") }
+        var query = "recording:" + quoted(title)
+        if !artist.isEmpty { query += " AND artist:" + quoted(artist) }
+        var components = URLComponents(string: "https://musicbrainz.org/ws/2/recording")!
+        components.queryItems = [URLQueryItem(name: "query", value: query),
+                                 URLQueryItem(name: "fmt", value: "json"),
+                                 URLQueryItem(name: "limit", value: "25")]
+        // URLComponents deja «+» sin codificar y el servidor lo leería como un espacio.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let data = try await fetch(URLRequest(url: components.url!), limit: 4_000_000, interval: 1_100_000_000)
+        let response = try JSONDecoder().decode(RecordingSearch.self, from: data)
+        return Self.matches(from: response, duration: duration)
     }
 
-    static func matches(from response: AcoustResponse, duration: Int) -> [MusicMatch] {
-        var matches: [UUID: MusicMatch] = [:]
-        for result in response.results ?? [] where (0...1).contains(result.score) {
-            for recording in result.recordings ?? [] {
-                guard let title = recording.title, !title.isEmpty,
-                      let artist = recording.artists?.map(\.name).joined(separator: ", "), !artist.isEmpty else { continue }
-                if let length = recording.duration, abs(Double(length) - Double(duration)) > max(8, Double(duration) * 0.05) {
-                    continue
-                }
-                if (matches[recording.id]?.score ?? -1) >= result.score { continue }
-                matches[recording.id] = MusicMatch(id: recording.id, title: title, artist: artist,
-                                                   duration: recording.duration, score: result.score)
-            }
+    /// Ordena por puntuación y, en los empates, por la duración más parecida a la del archivo.
+    static func matches(from response: RecordingSearch, duration: Double) -> [MusicMatch] {
+        let found: [MusicMatch] = response.recordings.compactMap { recording in
+            let artist = Self.artist(recording.credits ?? [])
+            guard !recording.title.isEmpty, !artist.isEmpty else { return nil }
+            return MusicMatch(id: recording.id, title: recording.title, artist: artist,
+                              duration: recording.length.map { $0 / 1000 },
+                              score: Double(recording.score ?? 0) / 100)
         }
-        return matches.values.sorted { $0.score == $1.score ? $0.id.uuidString < $1.id.uuidString : $0.score > $1.score }
+        func distance(_ match: MusicMatch) -> Double {
+            guard duration > 0, let length = match.duration else { return .greatestFiniteMagnitude }
+            return abs(Double(length) - duration)
+        }
+        return found.sorted { $0.score == $1.score ? distance($0) < distance($1) : $0.score > $1.score }
     }
 
     func editions(for recording: UUID) async throws -> [MusicEdition] {
@@ -307,22 +217,16 @@ private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
     }
 }
 
-struct AcoustResponse: Decodable {
-    struct Failure: Decodable { let code: Int }
-    struct Match: Decodable {
-        struct Recording: Decodable {
-            struct Artist: Decodable { let name: String }
-            let id: UUID
-            let title: String?
-            let duration: Int?
-            let artists: [Artist]?
-        }
-        let score: Double
-        let recordings: [Recording]?
+struct RecordingSearch: Decodable {
+    struct Recording: Decodable {
+        let id: UUID
+        let title: String
+        let length: Int?
+        let score: Int?
+        fileprivate let credits: [Credit]?
+        enum CodingKeys: String, CodingKey { case id, title, length, score; case credits = "artist-credit" }
     }
-    let status: String
-    let error: Failure?
-    let results: [Match]?
+    let recordings: [Recording]
 }
 
 private struct Credit: Decodable {
