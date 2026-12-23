@@ -15,14 +15,16 @@ struct RightPanel: View {
         VStack(spacing: 0) {
             // Como en VS Code: una sección plegada queda reducida a su encabezado
             // (la cola arriba, la lista abajo) y la otra ocupa el resto.
+            // Si ambas están plegadas, los dos encabezados se agrupan abajo.
+            if queueCollapsed && playlistCollapsed {
+                Spacer(minLength: 0)
+                Divider()
+            }
             queueHeader
             if !queueCollapsed {
                 PlaybackQueueView(player: player, accent: accent, embedded: true)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .clipped()
-            }
-            if queueCollapsed && playlistCollapsed {
-                Spacer(minLength: 0)
             }
             Divider()
             playlistHeader
