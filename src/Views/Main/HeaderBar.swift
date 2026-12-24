@@ -58,7 +58,6 @@ struct HeaderBar: View {
                         lineWidth: searching ? 2 : 0.5))
 
             HStack(spacing: 4) {
-                UpdateMenuButton()
                 Button { mini.show() } label: {
                     Image(systemName: "pip.enter").frame(width: 28, height: 28)
                 }

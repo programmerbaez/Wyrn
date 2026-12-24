@@ -1,12 +1,9 @@
-// Fondo esmerilado con dos resplandores difusos (coral arriba, índigo abajo).
+// Fondo esmerilado con dos resplandores difusos (acento de la carátula arriba, su complementario abajo).
 import SwiftUI
-
-enum WyrmStyle {
-    static let coral = Color(red: 1, green: 107/255, blue: 129/255) // #FF6B81
-    static let indigo = Color(red: 79/255, green: 70/255, blue: 229/255) // #4F46E5
-}
+import AppKit
 
 struct GlassBackdrop: View {
+    @ObservedObject var accent: AccentModel
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -16,12 +13,22 @@ struct GlassBackdrop: View {
             GeometryReader { geo in
                 let radius = max(geo.size.width, geo.size.height) * 0.6
                 ZStack {
-                    glow(WyrmStyle.coral, at: .topLeading, radius: radius)
-                    glow(WyrmStyle.indigo, at: .bottomTrailing, radius: radius)
+                    glow(accent.shown.color, at: .topLeading, radius: radius)
+                    glow(complement, at: .bottomTrailing, radius: radius)
                 }
             }
         }
         .ignoresSafeArea()
+    }
+
+    /// El color opuesto en el círculo cromático. Un gris no tiene opuesto y se queda igual.
+    private var complement: Color {
+        let c = accent.shown
+        let base = NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1)
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        return Color(hue: Double((hue + 0.5).truncatingRemainder(dividingBy: 1)),
+                     saturation: Double(saturation), brightness: Double(brightness))
     }
 
     private func glow(_ color: Color, at point: UnitPoint, radius: CGFloat) -> some View {

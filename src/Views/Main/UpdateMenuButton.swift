@@ -1,33 +1,6 @@
 import SwiftUI
 
-struct UpdateMenuButton: View {
-    @EnvironmentObject private var updates: UpdateChecker
-    @State private var isPresented = false
-
-    var body: some View {
-        Button {
-            isPresented.toggle()
-        } label: {
-            Image(systemName: "bell")
-                .font(.system(size: 15))
-                .foregroundColor(.primary)
-                .frame(width: 28, height: 28)
-                .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.primary.opacity(isPresented ? 0.08 : 0)))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Actualizaciones de Wyrm")
-        .accessibilityLabel("Actualizaciones de Wyrm")
-        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            UpdatePanel(updates: updates)
-                .padding(16)
-                .frame(width: 320, alignment: .leading)
-        }
-    }
-}
-
-/// Estado y búsqueda de actualizaciones; lo comparten la cabecera y Ajustes → General.
+/// Estado y búsqueda de actualizaciones; se muestra en Ajustes → General.
 struct UpdatePanel: View {
     @ObservedObject var updates: UpdateChecker
 

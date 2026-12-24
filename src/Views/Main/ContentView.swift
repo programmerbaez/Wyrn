@@ -83,7 +83,7 @@ struct ContentView: View {
             }
         }
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
-        .background(GlassBackdrop())
+        .background(GlassBackdrop(accent: accent))
         .background(MainWindowChrome(player: p))
         .symbolRenderingMode(.hierarchical)
         .appAccent(accent)
