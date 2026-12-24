@@ -82,6 +82,27 @@ struct PlaybackQueueView: View {
         }
     }
 
+    private var searchResults: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                if player.visible.isEmpty {
+                    Text("Sin resultados").font(.caption).foregroundColor(.secondary)
+                }
+                ForEach(player.visible) { track in
+                    Button { player.playFromLibrary(track) } label: {
+                        Text(track.artist.isEmpty ? track.title : "\(track.title) · \(track.artist)")
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 5)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(height: min(120, CGFloat(max(1, player.visible.count)) * 28))
+    }
+
     private var queueContent: some View {
         let automatic = player.automaticUpcomingQueue
         return VStack(alignment: .leading, spacing: 8) {
@@ -97,6 +118,22 @@ struct PlaybackQueueView: View {
                 }
             }
             Divider()
+            // El mismo buscador que la ventana principal: borrarlo libera la cola.
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundColor(.secondary)
+                TextField("Buscar", text: $player.query)
+                    .textFieldStyle(.plain)
+                if !player.query.isEmpty {
+                    Button { player.query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Borrar búsqueda")
+                }
+            }
+            .padding(8)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+            if !player.query.isEmpty { searchResults }
             }
             if let current = player.nowPlaying {
                 Text(player.isPlaying ? "En reproducción" : "En pausa")

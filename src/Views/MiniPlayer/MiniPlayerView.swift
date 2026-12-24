@@ -65,7 +65,16 @@ struct MiniPlayerView: View {
                 if controller.expanded {
                     expandedBody.transition(.opacity)
                 } else {
-                    compactBody.transition(.opacity)
+                    VStack(spacing: 0) {
+                        compactBody
+                        if controller.showsLyrics, let track = player.nowPlaying {
+                            Divider()
+                            MiniLyricLine(player: player, clock: clock, accent: accent, track: track)
+                                .padding(.horizontal, 12)
+                                .frame(height: 64)
+                        }
+                    }
+                    .transition(.opacity)
                 }
             }
         }
@@ -119,7 +128,12 @@ struct MiniPlayerView: View {
 
     private var expandedBody: some View {
         HStack(spacing: 16) {
-            cover(218)
+            if controller.showsLyrics, let track = player.nowPlaying {
+                MiniLyricLine(player: player, clock: clock, accent: accent, track: track, large: true)
+                    .frame(width: 218, height: 218)
+            } else {
+                cover(218)
+            }
             VStack(alignment: .leading, spacing: 12) {
                 songText
                 MiniProgress(player: player, clock: clock, showTimes: true, tint: accent.shown.color)
@@ -221,7 +235,7 @@ struct MiniPlayerView: View {
         }
         .buttonStyle(.plain)
         .disabled(player.nowPlaying == nil)
-        .help(controller.showsLyrics ? "Ocultar letras" : "Abrir letras de la canción")
+        .help(controller.showsLyrics ? "Ocultar letras" : "Mostrar letras")
         .accessibilityLabel("Letras de la canción")
     }
 
@@ -247,26 +261,6 @@ struct MiniPlayerView: View {
         .popover(isPresented: $showQueueFromMenu, arrowEdge: .bottom) {
             PlaybackQueueView(player: player, accent: accent)
         }
-    }
-}
-
-struct MiniLyricsView: View {
-    @ObservedObject var player: Player
-    @ObservedObject var accent: AccentModel
-
-    var body: some View {
-        Group {
-            if let track = player.nowPlaying {
-                LyricsPlayerView(track: track, clock: player.clock, accent: accent, isPlaying: player.isPlaying,
-                                 position: { player.currentPosition }, seek: player.seek, compact: true)
-                    .id(track.id)
-            } else {
-                Text("Nada en reproducción")
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .background(GlassBackdrop(accent: accent))
     }
 }
 
