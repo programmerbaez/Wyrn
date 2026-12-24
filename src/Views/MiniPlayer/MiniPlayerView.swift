@@ -70,7 +70,7 @@ struct MiniPlayerView: View {
             }
         }
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
-        .background(AppearanceSurface())
+        .background(GlassBackdrop(accent: accent))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.16), lineWidth: 0.5))
@@ -266,7 +266,7 @@ struct MiniLyricsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(AppearanceSurface())
+        .background(GlassBackdrop(accent: accent))
     }
 }
 
