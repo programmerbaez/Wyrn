@@ -27,19 +27,19 @@ struct ContentView: View {
     @AppStorage("hiddenColumns") private var hiddenColumns = ""
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             HeaderBar(accent: accent, showingPlaylists: showingRightPanel,
                       togglePlaylists: { showingRightPanel.toggle() })
-            Divider()
+                .wyrnPanel()
             PlayerBar(p: p, clock: p.clock, accent: accent, showingLyrics: $showingLyrics,
                       showingQueue: showingRightPanel,
                       toggleQueue: { showingRightPanel.toggle() })
-            Divider()
+                .wyrnPanel()
 
-            HStack(spacing: 0) {
+            HStack(spacing: 8) {
                 WyrnSidebar(selection: Binding(get: { selectedSection },
                                              set: { openAlbum = nil; showingGroupTracks = false; selectedSection = $0 }), player: p, accent: accent)
-                Divider()
+                    .wyrnPanel()
                 Group {
                     if showingLyrics, let track = p.nowPlaying {
                         LyricsPlayerView(track: track, clock: p.clock, accent: accent, isPlaying: p.isPlaying,
@@ -72,16 +72,18 @@ struct ContentView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .wyrnPanel()
                 if showingRightPanel {
-                    Divider()
                     RightPanel(player: p, accent: accent,
                                onCreatePlaylist: beginPlaylistCreation,
                                onSelectPlaylist: openPlaylist) { path in
                         editPlaylist { try p.removeFromActivePlaylist(path: path) }
                     }
+                    .wyrnPanel()
                 }
             }
         }
+        .padding(8)
         .foregroundColor(scheme == .light ? AppearancePalette.charcoal : .primary)
         .background(GlassBackdrop(accent: accent))
         .background(MainWindowChrome(player: p))

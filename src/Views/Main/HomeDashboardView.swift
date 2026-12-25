@@ -10,77 +10,117 @@ struct WyrnSidebar: View {
     @ObservedObject var player: Player
     @ObservedObject var accent: AccentModel
 
+    /// Barra abierta con nombres o plegada en modo dock.
+    @AppStorage("sidebarCollapsed") private var collapsed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
-                    Image(nsImage: NSApp.applicationIconImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 30, height: 30)
-                        .accessibilityHidden(true)
-                    Text("Wyrn")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundColor(.primary)
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 25)
-                .padding(.bottom, 28)
+                brand
 
                 Group {
                     sidebarHeading("DESCUBRIR")
                     sidebarItem("Escuchar ahora", icon: "play.circle.fill", key: "Inicio")
                     sidebarItem("Explorar", icon: "square.grid.2x2", key: "Biblioteca")
-                    }
+                }
 
                 Group {
                     sidebarHeading("BIBLIOTECA")
-                        .padding(.top, 25)
+                        .padding(.top, collapsed ? 6 : 16)
                     sidebarItem("Añadido recientemente", icon: "clock", key: "Recientes")
                     sidebarItem("Artistas", icon: "music.mic", key: "Artistas")
                     sidebarItem("Álbumes", icon: "square.stack", key: "Álbumes")
                     sidebarItem("Canciones", icon: "music.note", key: "Canciones")
                     sidebarItem("Géneros", icon: "guitars", key: "Géneros")
                 }
-
             }
+            .padding(.bottom, 12)
         }
-        .frame(width: 240)
+        .frame(width: collapsed ? 64 : 218)
         .frame(maxHeight: .infinity)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
-        }
     }
 
-    private func sidebarHeading(_ title: String) -> some View {
-        Text(title)
-            .font(.system(size: 9, weight: .bold))
-            .tracking(1.1)
-            .foregroundColor(WyrnHomePalette.secondary)
-            .padding(.horizontal, 23)
-            .padding(.bottom, 7)
+    private var brand: some View {
+        HStack(spacing: 10) {
+            if !collapsed {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 30, height: 30)
+                    .accessibilityHidden(true)
+                Text("Wyrn")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundColor(.primary)
+                Spacer(minLength: 0)
+            }
+            Button {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85)) {
+                    collapsed.toggle()
+                }
+            } label: {
+                Image(systemName: collapsed ? "chevron.right" : "chevron.left")
+                    .font(.system(size: 11, weight: .bold))
+                    .frame(width: 28, height: 28)
+                    .background(Color.primary.opacity(0.07), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(collapsed ? "Mostrar barra lateral" : "Plegar barra lateral")
+            .accessibilityLabel(collapsed ? "Mostrar barra lateral" : "Plegar barra lateral")
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, collapsed ? 0 : 16)
+        .padding(.top, 14)
+        .padding(.bottom, 18)
+    }
+
+    @ViewBuilder private func sidebarHeading(_ title: String) -> some View {
+        if collapsed {
+            Divider().padding(.horizontal, 14).padding(.vertical, 6)
+        } else {
+            Text(title)
+                .font(.system(size: 9, weight: .bold))
+                .tracking(1.1)
+                .foregroundColor(WyrnHomePalette.secondary)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 7)
+        }
     }
 
     private func sidebarItem(_ title: String, icon: String, key: String) -> some View {
         let active = selection == key
+        // Píldora blanca: el texto va oscuro y el icono usa un acento legible sobre blanco.
+        let ink: Color = active ? AppearancePalette.charcoal : .primary.opacity(0.78)
+        let shadow: Color = .black.opacity(active ? 0.14 : 0)
         return Button { selection = key } label: {
             HStack(spacing: 11) {
                 Image(systemName: icon)
                     .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(active ? accent.shown.legible(dark: false).color : ink)
                     .frame(width: 19)
-                Text(title).font(.system(size: 12.5, weight: active ? .semibold : .regular))
-                Spacer(minLength: 0)
+                if !collapsed {
+                    Text(title)
+                        .font(.system(size: 12.5, weight: active ? .semibold : .regular))
+                        .foregroundColor(ink)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
             }
-            .foregroundColor(active ? accent.shown.color : .primary.opacity(0.78))
-            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, collapsed ? 0 : 12)
             .padding(.vertical, 9)
-            .background(active ? accent.shown.color.opacity(0.10) : .clear,
-                        in: RoundedRectangle(cornerRadius: 9))
-            .contentShape(RoundedRectangle(cornerRadius: 9))
+            .background(Capsule()
+                .fill(active ? Color.white.opacity(scheme == .light ? 1 : 0.92) : Color.clear)
+                .shadow(color: shadow, radius: 6, y: 3))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 10)
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }
 
@@ -139,8 +179,11 @@ struct WyrnHomeView: View {
                         emptyWelcome
                     }
                     recentSection(fallback: Array(picks.dropFirst()), compact: compact)
+                        .wyrnCard(padding: compact ? 14 : 20)
                     playlistSection(compact: compact)
+                        .wyrnCard(padding: compact ? 14 : 20)
                     recommendedSongs(compact: compact)
+                        .wyrnCard(padding: compact ? 14 : 20)
                 }
                 .padding(.horizontal, compact ? 20 : 34)
                 .padding(.top, compact ? 22 : 30)
@@ -158,8 +201,11 @@ struct WyrnHomeView: View {
                 .tracking(1.4)
                 .foregroundColor(WyrnHomePalette.secondary)
             Text("Escuchar ahora")
-                .font(.system(size: 31, weight: .bold))
+                .font(.system(size: 34, weight: .bold))
                 .foregroundColor(.primary)
+            Text("\(player.tracks.count) canciones · \(player.playlists.count) listas")
+                .font(.system(size: 13))
+                .foregroundColor(.secondary)
         }
     }
 
@@ -171,6 +217,8 @@ struct WyrnHomeView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             // Mantiene legible el texto blanco aunque el acento sea claro.
             Color.black.opacity(0.45)
+            RadialGradient(colors: [.white.opacity(0.18), .clear], center: .topTrailing,
+                           startRadius: 0, endRadius: 320)
             HStack(spacing: 25) {
                 if let track = album.firstTrack {
                     ArtworkView(url: track.url, size: 174, large: true, corner: 14,
@@ -220,7 +268,7 @@ struct WyrnHomeView: View {
             .padding(25)
         }
         .frame(height: 238)
-        .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
     private func featureBadge(_ title: String) -> some View {

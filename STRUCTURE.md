@@ -127,6 +127,7 @@ Al compilar se crean **`logs/`**, **`release/app/Wyrm.app`** como salidas locale
 | `src/Support/Theme.swift` | Temas y apariencia |
 | `src/Support/WindowUtilities.swift` | Funciones auxiliares de ventana |
 | `src/Views/Components/AccentViews.swift` | Fondos con materiales y acento |
+| `src/Views/Components/GlassPanels.swift` | Paneles flotantes y tarjetas de cristal de la ventana principal |
 | `src/Views/Components/ArtworkView.swift` | Representación de carátulas |
 | `src/Views/Components/AudioLevelVisualizer.swift` | Visualizador de amplitud con cinco estilos |
 | `src/Views/Components/PlaybackQueueView.swift` | Cola actual e interacción |
